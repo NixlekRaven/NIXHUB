@@ -11,7 +11,7 @@ function json(data, status = 200, headers = {}) {
 }
 
 function validId(value) {
-  return /^\\d{1,12}$/.test(value || "");
+  return /^\d{1,12}$/.test(value || "");
 }
 
 export default {
