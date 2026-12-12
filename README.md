@@ -9,8 +9,10 @@ NIXHUB is a cinematic discovery website for movies, television and anime. Browse
 - Responsive desktop and mobile interface
 - Movies, TV shows and anime categories
 - Local catalogue search, category filters and genre discovery
-- Optional live title search powered by TMDB
+- Live movie and TV metadata search powered by TMDB
+- Live anime metadata search powered by AniList
 - Title details, ratings, synopsis and poster artwork
+- An in-site player interface that does not redirect visitors to streaming websites
 - Watchlist and recently viewed titles saved in the browser
 - Keyboard-friendly search and navigation
 - 18+ confirmation screen for a future age-restricted catalogue
@@ -53,17 +55,18 @@ The Cloudflare Worker name must match the name in wrangler.jsonc (nixhub). Add a
 The Worker provides:
 
 - GET /api/health
+- GET /api/anime-search?query=...
 - GET /api/search?query=...
 - GET /api/trending?type=all&window=week
 - GET /api/details?type=movie&id=...
 
 Create a TMDB account and obtain an API Read Access Token from your account settings. Add it as a Cloudflare Worker secret named TMDB_READ_TOKEN. Never put API credentials in browser JavaScript or commit them to this public repository.
 
-TMDB provides metadata and artwork, not streaming rights.
+TMDB and AniList provide metadata and artwork, not streaming rights. AniList search does not require a private API token.
 
 ## Video playback
 
-Playback is not connected yet. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use sources that NIXHUB is authorized to distribute. Do not bypass subscriptions, DRM or access controls.
+The NIXHUB player interface is displayed inside the site and does not send visitors to an external streaming website. Actual video playback is not connected yet. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use an authorized provider that permits embedded playback. Do not bypass subscriptions, DRM or access controls.
 
 The bundled titles are discovery entries and do not include full movie or episode streams.
 
