@@ -7,5 +7,4 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(new URL("index.html", root), new URL("index.html", output));
 await cp(new URL("assets/", root), new URL("assets/", output), { recursive: true });
-await cp(new URL("data/", root), new URL("data/", output), { recursive: true });
 console.log("NIXHUB static assets prepared in dist/");
