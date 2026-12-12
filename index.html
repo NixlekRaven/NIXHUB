@@ -44,10 +44,38 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click'
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;render()});
 function genreSearch(g){document.getElementById('search').value=g;query=g;render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
 function toggleList(id){watchlist=watchlist.includes(id)?watchlist.filter(x=>x!==id):[...watchlist,id];localStorage.setItem('nixhub-list',JSON.stringify(watchlist));render();toast(watchlist.includes(id)?'Added to your list':'Removed from your list')}
-function openDetail(id){const t=titles.find(x=>x.id===id);document.getElementById('detail').innerHTML=`<div class="detail"><img src="${t.img}" alt=""><div><div class="eyebrow">${t.type} · ${t.year}</div><h2>${t.title}</h2><div class="meta"><span>★ ${t.rating}</span><span>${t.genre}</span></div><p>${t.desc}</p><p style="font-size:11px;color:#7186a4">Demo catalogue entry. Playback will be enabled when an authorized video source is connected.</p><button class="primary" onclick="toggleList(${t.id});closeModal()">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ ADD TO MY LIST'}</button></div></div>`;document.getElementById('modal').classList.add('open')}
+function openDetail(id){const t=titles.find(x=>x.id===id);document.getElementById('detail').innerHTML=`<div class="detail"><img src="${t.img}" alt=""><div><div class="eyebrow">${t.type} · ${t.year}</div><h2>${t.title}</h2><div class="meta"><span>★ ${t.rating}</span><span>${t.genre}</span></div><p>${t.desc}</p><p style="font-size:11px;color:#7186a4">Playback is available only when an authorized video source has been connected for this title.</p><button class="primary" onclick="toggleList(${t.id});closeModal()">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ ADD TO MY LIST'}</button></div></div>`;document.getElementById('modal').classList.add('open')}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
 function confirmAdult(){document.getElementById('agegate').classList.remove('show');toast('Adult catalogue is not connected yet.')}
 function leaveAdult(){document.getElementById('agegate').classList.remove('show')}
+const bundledTitles=[...titles];
+let onlineSearchTimer;
+document.getElementById('search').addEventListener('input',e=>{
+  const term=e.target.value.trim();
+  clearTimeout(onlineSearchTimer);
+  if(term.length===0){titles.splice(0,titles.length,...bundledTitles);render();return;}
+  if(term.length<2)return;
+  onlineSearchTimer=setTimeout(async()=>{
+    try{
+      const response=await fetch('/api/search?query='+encodeURIComponent(term));
+      if(!response.ok)return;
+      const payload=await response.json();
+      const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
+      const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
+        id:'tmdb-'+x.media_type+'-'+x.id,
+        title:x.title||x.name||'Untitled',
+        type:x.media_type==='movie'?'Movies':'TV Shows',
+        year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
+        rating:Number(x.vote_average||0).toFixed(1),
+        genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
+        desc:x.overview||'No synopsis available.',
+        img:'https://image.tmdb.org/t/p/w500'+x.poster_path
+      }));
+      titles.splice(0,titles.length,...bundledTitles,...online);
+      render();
+    }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
+  },450);
+});
 render();
 </script></body></html>
