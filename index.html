@@ -64,7 +64,7 @@ document.getElementById('search').addEventListener('input',e=>{
       const payload=await response.json();
       const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
       const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
-        id:'tmdb-'+x.media_type+'-'+x.id,
+        id:x.media_type==='tv'?1000000000+Number(x.id):Number(x.id),
         title:x.title||x.name||'Untitled',
         type:x.media_type==='movie'?'Movies':'TV Shows',
         year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
