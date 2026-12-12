@@ -5,8 +5,8 @@
   "description": "NIXHUB streaming discovery website",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
