@@ -1,47 +1,61 @@
 # NIXHUB
 
-**Beyond the screen.** A cinematic, blue-cyber streaming discovery frontend.
+**Beyond the Screen**
 
-## Current build
+NIXHUB is a cinematic discovery website for movies, television and anime. Browse the catalogue, search titles, explore details, and keep a personal watchlist without creating an account.
 
-The first frontend milestone is live in `index.html` and includes:
+## What is included
 
-- Responsive dark navy, electric-blue and cyan interface
-- Discover, Movies, TV Shows and Anime catalogue filters
-- Search by title, genre or year
-- Title detail popups with synopsis and metadata
-- Browser-local watchlist using `localStorage`
-- Mobile bottom navigation, hover motion, loading-friendly poster cards
-- 18+ confirmation gate placeholder for a future lawful adult catalogue
-- Reduced-motion accessibility support
+- Responsive desktop and mobile layout
+- Movies, TV shows and anime categories
+- Search, category filters and genre discovery
+- Title detail panels with synopsis, rating and artwork
+- Watchlist and recently viewed titles saved in the visitor's browser
+- Keyboard-friendly search and navigation
+- 18+ confirmation gate for a future age-restricted catalogue
+- Optional Cloudflare Worker API for TMDB metadata
 
 ## Run locally
 
-No build tools or package installation are required. Open `index.html` in a modern browser, or serve this folder with any static web server.
+Install Node.js 20 or later, then run:
 
-## Deploy with GitHub Pages / Cloudflare Pages
+    npm install
+    npm run dev
 
-This is currently a static frontend. Set the project root to the repository root and use no build command. The output directory is `/` (repository root).
+Wrangler prints a local address for the site. The current catalogue and browser features work without API credentials.
 
-## Important: playback status
+## Metadata API
 
-This repository currently contains a **frontend prototype**, not a source of movies or episodes. The sample catalogue uses TMDB image URLs and demo metadata. The detail view clearly identifies that playback is not connected yet.
+The Worker includes these optional endpoints:
 
-TMDB metadata and artwork do not grant streaming rights. Future playback integrations must use sources that are authorized to distribute the content. NIXHUB will not bypass subscriptions, DRM, access controls, or copyright restrictions.
+- GET /api/health
+- GET /api/search?query=...
+- GET /api/trending?type=all&window=week
+- GET /api/details?type=movie&id=...
 
-The 18+ area is only a confirmation-gate placeholder at this stage. Any future adult catalogue must be lawful, restricted to adults, and involve consenting adults only.
+To enable them, create a TMDB account and obtain an API Read Access Token from your account settings. For local development, copy .dev.vars.example to .dev.vars and add your token. For production, add TMDB_READ_TOKEN as a Cloudflare Worker secret.
 
-## Next milestones
+Never place API credentials in browser JavaScript or commit them to this public repository.
 
-1. Connect a metadata provider (for example, TMDB) using a properly configured API key.
-2. Add structured detail pages for films, series, seasons and episodes.
-3. Add a player interface and authorized playback-provider adapters.
-4. Improve recommendations, filters and continue-watching history.
-5. Complete accessibility, performance and device testing.
+TMDB provides metadata and artwork, not streaming rights.
+
+## Video playback
+
+The player supports video URLs supplied by an authorized catalogue provider. NIXHUB does not host video files or provide unlicensed streams. Only add sources that you own or are legally permitted to distribute. Do not bypass subscriptions, DRM or access controls.
+
+The bundled titles are discovery entries; playback is not enabled until an authorized source is configured for a title.
+
+## Deploy
+
+Cloudflare Workers with Static Assets is the recommended hosting option for this project. It can serve the website and API from one deployment and connect directly to this GitHub repository for automatic deployments.
+
+Repository: https://github.com/NixlekRaven/NIXHUB
 
 ## Privacy
 
-The watchlist is stored in the visitor's browser. There is currently no login, registration, server-side profile, or account system.
+No account or registration is required. Watchlist and recently viewed items are stored locally in the visitor's browser. NIXHUB does not currently create server-side user profiles.
+
+The 18+ confirmation is a basic front-end gate, not identity or age verification. Any future adult catalogue must comply with applicable law and contain only lawful adult material involving consenting adults.
 
 ---
 
