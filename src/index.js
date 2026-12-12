@@ -30,6 +30,27 @@ export default {
         });
       }
 
+      if (url.pathname === "/api/anime-search") {
+        const query = (url.searchParams.get("query") || "").trim().slice(0, 100);
+        if (query.length < 2) return json({ error: "Enter at least two characters." }, 400);
+        const gql = "query ($search: String) { Page(page: 1, perPage: 12) { media(search: $search, type: ANIME, sort: SEARCH_MATCH) { id idMal title { romaji english native } description(asHtml: false) seasonYear averageScore genres coverImage { large } format episodes } } }";
+        const upstream = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "content-type": "application/json", "accept": "application/json" },
+          body: JSON.stringify({ query: gql, variables: { search: query } })
+        });
+        if (!upstream.ok) return json({ error: "Anime metadata provider request failed." }, 502);
+        const body = await upstream.json();
+        const results = (body.data?.Page?.media || []).map(item => ({
+          id: item.id, media_type: "anime", title: item.title?.english || item.title?.romaji || "Untitled",
+          original_title: item.title?.native || "", overview: (item.description || "").replace(/<[^>]*>/g, "").slice(0, 1200),
+          release_date: item.seasonYear ? String(item.seasonYear) + "-01-01" : "",
+          vote_average: Number(item.averageScore || 0) / 10, genres: item.genres || [],
+          poster_path: item.coverImage?.large || "", format: item.format || "", episodes: item.episodes || null
+        }));
+        return json({ results });
+      }
+
       if (!env.TMDB_READ_TOKEN) {
         return json({
           error: "Metadata API is not configured. The local catalogue is still available."
