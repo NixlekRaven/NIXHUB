@@ -63,9 +63,9 @@ TMDB provides metadata and artwork, not streaming rights.
 
 ## Video playback
 
-The player can use video URLs supplied by an authorized catalogue provider. NIXHUB does not host video files or provide unlicensed streams. Only add sources that you own or are legally permitted to distribute. Do not bypass subscriptions, DRM or access controls.
+Playback is not connected yet. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use sources that NIXHUB is authorized to distribute. Do not bypass subscriptions, DRM or access controls.
 
-The bundled titles are discovery entries. Playback remains unavailable until an authorized source is configured for a title.
+The bundled titles are discovery entries and do not include full movie or episode streams.
 
 ## Privacy and age-restricted content
 
