@@ -45,7 +45,8 @@ document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click'
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;render()});
 function genreSearch(g){document.getElementById('search').value=g;query=g;render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
 function toggleList(id){watchlist=watchlist.includes(id)?watchlist.filter(x=>x!==id):[...watchlist,id];localStorage.setItem('nixhub-list',JSON.stringify(watchlist));render();toast(watchlist.includes(id)?'Added to your list':'Removed from your list')}
-function openDetail(id){const t=titles.find(x=>x.id===id);document.getElementById('detail').innerHTML=`<div class="detail"><img src="${t.img}" alt=""><div><div class="eyebrow">${t.type} · ${t.year}</div><h2>${t.title}</h2><div class="meta"><span>★ ${t.rating}</span><span>${t.genre}</span></div><p>${t.desc}</p><p style="font-size:11px;color:#7186a4">Playback is available only when an authorized video source has been connected for this title.</p><button class="primary" onclick="toggleList(${t.id});closeModal()">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ ADD TO MY LIST'}</button></div></div>`;document.getElementById('modal').classList.add('open')}
+function openDetail(id){const t=titles.find(x=>x.id===id);if(!t)return;document.getElementById('detail').innerHTML=`<div class="detail"><img src="${t.img}" alt=""><div><div class="eyebrow">${t.type} · ${t.year}</div><h2>${t.title}</h2><div class="meta"><span>★ ${t.rating}</span><span>${t.genre}</span></div><p>${t.desc}</p><p style="font-size:11px;color:#91a8c8">Watch inside NIXHUB. The player will load here when an authorized video source is configured for this title. NIXHUB will not redirect you to a streaming website.</p><div class="actions"><button class="primary" onclick="openPlayer(${t.id})">▶ WATCH IN NIXHUB</button><button class="secondary" onclick="toggleList(${t.id});closeModal()">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ MY LIST'}</button></div></div></div>`;document.getElementById('modal').classList.add('open')}
+function openPlayer(id){const t=titles.find(x=>x.id===id);if(!t)return;document.getElementById('detail').innerHTML=`<div style="padding:24px"><div class="eyebrow">NIXHUB PLAYER</div><h2 style="font:700 24px 'Space Grotesk';margin:10px 0 18px">${t.title}</h2><div style="aspect-ratio:16/9;background:#030711;border:1px solid rgba(105,168,255,.2);border-radius:12px;display:grid;place-items:center;text-align:center;padding:24px"><div><div style="font-size:42px;color:#35d9f5;margin-bottom:12px">▶</div><strong>Playback source not connected</strong><p style="max-width:420px;color:#91a8c8;font-size:12px;line-height:1.7">This player stays inside NIXHUB. A video will appear here once an authorized streaming provider is connected. No external streaming website will be opened.</p></div></div><div class="actions"><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button><button class="secondary" onclick="closeModal()">CLOSE PLAYER</button></div></div>`}
 function closeModal(){document.getElementById('modal').classList.remove('open')}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
 function confirmAdult(){document.getElementById('agegate').classList.remove('show');toast('Adult catalogue is not connected yet.')}
@@ -62,18 +63,24 @@ document.getElementById('search').addEventListener('input',e=>{
       const response=await fetch('/api/search?query='+encodeURIComponent(term));
       if(!response.ok)return;
       const payload=await response.json();
+      let animeResults=[];
+      try {
+        const animeResponse=await fetch('/api/anime-search?query='+encodeURIComponent(term));
+        if(animeResponse.ok){const animePayload=await animeResponse.json();animeResults=animePayload.results||[];}
+      } catch(error) {}
       const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
       const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
         id:x.media_type==='tv'?1000000000+Number(x.id):Number(x.id),
         title:x.title||x.name||'Untitled',
-        type:x.media_type==='movie'?'Movies':'TV Shows',
+        type:x.media_type==='movie'?'Movies':x.media_type==='anime'?'Anime':'TV Shows',
         year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
         rating:Number(x.vote_average||0).toFixed(1),
-        genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
+        genre:(x.genres||((x.genre_ids||[]).map(g=>genreNames[g]||''))).slice(0,3).map(g=>typeof g==='string'?g:g).filter(Boolean).join(' · ')||'Discover',
         desc:x.overview||'No synopsis available.',
-        img:'https://image.tmdb.org/t/p/w500'+x.poster_path
+        img:x.media_type==='anime'?x.poster_path:'https://image.tmdb.org/t/p/w500'+x.poster_path
       }));
-      titles.splice(0,titles.length,...bundledTitles,...online);
+      const anime=animeResults.map(x=>({...x,media_type:'anime'}));
+      titles.splice(0,titles.length,...bundledTitles,...online,...anime);
       render();
     }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
   },450);
