@@ -4,16 +4,17 @@
 
 NIXHUB is a cinematic discovery website for movies, television and anime. Browse the catalogue, search titles, explore details, and keep a personal watchlist without creating an account.
 
-## What is included
+## Features
 
-- Responsive desktop and mobile layout
+- Responsive desktop and mobile interface
 - Movies, TV shows and anime categories
-- Search, category filters and genre discovery
-- Title detail panels with synopsis, rating and artwork
-- Watchlist and recently viewed titles saved in the visitor's browser
+- Local catalogue search, category filters and genre discovery
+- Optional live title search powered by TMDB
+- Title details, ratings, synopsis and poster artwork
+- Watchlist and recently viewed titles saved in the browser
 - Keyboard-friendly search and navigation
-- 18+ confirmation gate for a future age-restricted catalogue
-- Optional Cloudflare Worker API for TMDB metadata
+- 18+ confirmation screen for a future age-restricted catalogue
+- Cloudflare Worker API with cached TMDB metadata requests
 
 ## Run locally
 
@@ -22,36 +23,51 @@ Install Node.js 20 or later, then run:
     npm install
     npm run dev
 
-Wrangler prints a local address for the site. The current catalogue and browser features work without API credentials.
+Wrangler prints a local address for the site. The bundled catalogue and browser features work without API credentials.
+
+To enable live search locally:
+
+1. Copy .dev.vars.example to .dev.vars.
+2. Add your TMDB API Read Access Token to .dev.vars.
+3. Restart the local Wrangler server.
+
+Keep .dev.vars private. It is excluded from Git.
+
+## Deploy with Cloudflare Workers
+
+Cloudflare Workers with Static Assets serves the website and API from one project. Connect this repository through Workers Builds for automatic deployments on every push to the production branch.
+
+1. Open the Cloudflare dashboard and go to Workers & Pages.
+2. Select Create application, then connect a GitHub repository.
+3. Choose NixlekRaven/NIXHUB and the main branch.
+4. Set the build command to: npm run build
+5. Set the deploy command to: npx wrangler deploy
+6. Keep the project root as the repository root.
+7. Save and deploy. Cloudflare will provide a workers.dev address.
+8. In the Worker settings, add TMDB_READ_TOKEN as a secret to enable live search.
+
+The Cloudflare Worker name must match the name in wrangler.jsonc (nixhub). Add any custom domain from the Worker settings after the first successful deployment.
 
 ## Metadata API
 
-The Worker includes these optional endpoints:
+The Worker provides:
 
 - GET /api/health
 - GET /api/search?query=...
 - GET /api/trending?type=all&window=week
 - GET /api/details?type=movie&id=...
 
-To enable them, create a TMDB account and obtain an API Read Access Token from your account settings. For local development, copy .dev.vars.example to .dev.vars and add your token. For production, add TMDB_READ_TOKEN as a Cloudflare Worker secret.
-
-Never place API credentials in browser JavaScript or commit them to this public repository.
+Create a TMDB account and obtain an API Read Access Token from your account settings. Add it as a Cloudflare Worker secret named TMDB_READ_TOKEN. Never put API credentials in browser JavaScript or commit them to this public repository.
 
 TMDB provides metadata and artwork, not streaming rights.
 
 ## Video playback
 
-The player supports video URLs supplied by an authorized catalogue provider. NIXHUB does not host video files or provide unlicensed streams. Only add sources that you own or are legally permitted to distribute. Do not bypass subscriptions, DRM or access controls.
+The player can use video URLs supplied by an authorized catalogue provider. NIXHUB does not host video files or provide unlicensed streams. Only add sources that you own or are legally permitted to distribute. Do not bypass subscriptions, DRM or access controls.
 
-The bundled titles are discovery entries; playback is not enabled until an authorized source is configured for a title.
+The bundled titles are discovery entries. Playback remains unavailable until an authorized source is configured for a title.
 
-## Deploy
-
-Cloudflare Workers with Static Assets is the recommended hosting option for this project. It can serve the website and API from one deployment and connect directly to this GitHub repository for automatic deployments.
-
-Repository: https://github.com/NixlekRaven/NIXHUB
-
-## Privacy
+## Privacy and age-restricted content
 
 No account or registration is required. Watchlist and recently viewed items are stored locally in the visitor's browser. NIXHUB does not currently create server-side user profiles.
 
