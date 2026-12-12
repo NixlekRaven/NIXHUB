@@ -1,0 +1,14 @@
+{
+  "name": "nixhub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NIXHUB streaming discovery website",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
