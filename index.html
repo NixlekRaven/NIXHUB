@@ -169,7 +169,7 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
   const screen=detail.querySelector('.player-screen');
   if(!screen)return;
   screen.classList.add('player-ready');
-  screen.innerHTML=`<div class="player-stage" id="playerStage"><iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title="NIXHUB player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><button class="player-fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen" onclick="togglePlayerFullscreen()">⛶</button>`;
+  screen.innerHTML=`<div class="player-stage" id="playerStage"><iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title="NIXHUB player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="player-fullscreen" type="button" aria-label="Toggle fullscreen" title="Fullscreen" onclick="togglePlayerFullscreen()">⛶</button></div>`;
  }catch(error){
   const screen=detail.querySelector('.player-screen');
   if(screen)screen.innerHTML=`<div class="player-status-icon">!</div><strong>Playback could not start</strong><p>${escapeText(error.message||' is temporarily unavailable.')}</p><span class="provider-state">CHECK API KEY OR TITLE AVAILABILITY</span>`;
@@ -209,7 +209,6 @@ function restoreMiniPlayer(){
  const detail=document.getElementById('detail');
  detail.innerHTML='<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>'+escapeText(document.getElementById('miniPlayerTitle').textContent)+'</h2><div class="player-screen player-ready" id="restoredPlayerScreen"></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="minimizePlayer()">MINIMIZE PLAYER</button></div></div>';
  document.getElementById('restoredPlayerScreen').appendChild(stage);
- document.getElementById('restoredPlayerScreen').insertAdjacentHTML('beforeend','<button class="player-fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen" onclick="togglePlayerFullscreen()">⛶</button>');
  mini.classList.remove('show');
  modal.classList.add('open');
 }
