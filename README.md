@@ -48,7 +48,7 @@ Cloudflare Workers with Static Assets serves the website and API from one projec
 6. Keep the project root as the repository root.
 7. Save and deploy. Cloudflare will provide a workers.dev address.
 8. In the Worker settings, add TMDB_READ_TOKEN as a secret to enable live search.
-9. Add STREAM_API_KEY as a Worker secret to enable movie and TV playback. The key is used to construct the provider's iframe URL; requires a domain-locked key. The key will be visible to a visitor in the iframe URL, so restrict it to your NIXHUB site domain in 's key settings/support before enabling playback.
+9. Add STREAM_API_KEY as a Worker secret to enable movie and TV playback. The key is used to construct the provider's iframe URL; requires a domain-locked key. The key will be visible to a visitor in the iframe URL, so restrict it to your NIXHUB site domain in the provider's key settings/support before enabling playback.
 
 The Cloudflare Worker name must match the name in wrangler.jsonc (nixhub). Add any custom domain from the Worker settings after the first successful deployment.
 
@@ -66,11 +66,11 @@ The Worker provides:
 
 Create a TMDB account and obtain an API Read Access Token from your account settings. Add it as a Cloudflare Worker secret named TMDB_READ_TOKEN. Never put API credentials in browser JavaScript or commit them to this public repository.
 
-TMDB and AniList provide metadata and artwork, not streaming rights. supplies an embeddable player; an API key alone does not establish rights to distribute every title, so use it only for content and territories covered by the provider's permissions and terms. AniList search does not require a private API token.
+TMDB and AniList provide metadata and artwork, not streaming rights.The configured playback service supplies an embeddable player; an API key alone does not establish rights to distribute every title, so use it only for content and territories covered by the provider's permissions and terms. AniList search does not require a private API token.
 
 ## Video playback
 
-The NIXHUB player interface is displayed inside the site and does not send visitors to an external streaming website. Movie and TV playback can be embedded through when STREAM_API_KEY is configured. 's API key is included in its iframe URL and is therefore visible to visitors; use a domain-restricted key and do not treat it as a private server-only credential. Anime playback is not connected. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use an authorized provider that permits embedded playback. Do not bypass subscriptions, DRM or access controls.
+The NIXHUB player interface is displayed inside the site and does not send visitors to an external streaming website. Movie and TV playback can be embedded through the configured playback service when STREAM_API_KEY is configured. Its API key is included in its iframe URL and is therefore visible to visitors; use a domain-restricted key and do not treat it as a private server-only credential. Anime playback is not connected. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use an authorized provider that permits embedded playback. Do not bypass subscriptions, DRM or access controls.
 
 The bundled titles are discovery entries and do not include full movie or episode streams.
 
