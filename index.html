@@ -141,7 +141,7 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
   const screen=detail.querySelector('.player-screen');
   if(!screen)return;
   screen.classList.add('player-ready');
-  screen.innerHTML=`<iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title=" player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  screen.innerHTML=`<iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title=" player: ${title}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
  }catch(error){
   const screen=detail.querySelector('.player-screen');
   if(screen)screen.innerHTML=`<div class="player-status-icon">!</div><strong>Playback could not start</strong><p>${escapeText(error.message||' is temporarily unavailable.')}</p><span class="provider-state">CHECK API KEY OR TITLE AVAILABILITY</span>`;
