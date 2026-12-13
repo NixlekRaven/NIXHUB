@@ -12,6 +12,7 @@ NIXHUB is a cinematic discovery website for movies, television and anime. Browse
 - Live movie and TV metadata search powered by TMDB
 - Live anime metadata search powered by AniList
 - Title details, ratings, synopsis and poster artwork
+- TV season and episode browsing inside the title details view
 - An in-site player interface that does not redirect visitors to streaming websites
 - Watchlist and recently viewed titles saved in the browser
 - Keyboard-friendly search and navigation
@@ -59,6 +60,7 @@ The Worker provides:
 - GET /api/search?query=...
 - GET /api/trending?type=all&window=week
 - GET /api/details?type=movie&id=...
+- GET /api/season?type=tv&id=...&season=...
 
 Create a TMDB account and obtain an API Read Access Token from your account settings. Add it as a Cloudflare Worker secret named TMDB_READ_TOKEN. Never put API credentials in browser JavaScript or commit them to this public repository.
 
@@ -66,7 +68,7 @@ TMDB and AniList provide metadata and artwork, not streaming rights. AniList sea
 
 ## Video playback
 
-The NIXHUB player interface is displayed inside the site and does not send visitors to an external streaming website. Actual video playback is not connected yet. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use an authorized provider that permits embedded playback. Do not bypass subscriptions, DRM or access controls.
+The NIXHUB player interface is displayed inside the site and does not send visitors to an external streaming website. Actual video playback is not connected yet. The in-site player shell and TV episode browser are implemented, but no video provider is configured. NIXHUB does not host video files or provide unlicensed streams. A future player integration must use an authorized provider that permits embedded playback. Do not bypass subscriptions, DRM or access controls.
 
 The bundled titles are discovery entries and do not include full movie or episode streams.
 
