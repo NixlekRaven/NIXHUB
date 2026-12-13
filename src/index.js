@@ -84,7 +84,7 @@ export default {
         const type = url.searchParams.get("type");
         const id = url.searchParams.get("id");
         const season = url.searchParams.get("season");
-        if (type !== "tv" || !validId(id) || !/^\\d{1,3}$/.test(season || "")) {
+        if (type !== "tv" || !validId(id) || !/^\d{1,3}$/.test(season || "")) {
           return json({ error: "Invalid season reference." }, 400);
         }
         endpoint = api + "/tv/" + id + "/season/" + season + "?language=en-US";
