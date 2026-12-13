@@ -2,4 +2,4 @@
 # Add your TMDB API Read Access Token.
 TMDB_READ_TOKEN=replace_with_your_tmdb_read_access_token
 
-STREAM_API_KEY=replace_with_your__key
+STREAM_API_KEY=replace_with_your_stream_api_key
