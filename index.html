@@ -42,34 +42,34 @@ const grid=document.getElementById('grid');
 function render(){let data=titles.filter(t=>(current==='All'||t.type===current||(current==='Watchlist'&&watchlist.includes(t.id)))&&(!query||(t.title+' '+t.genre+' '+t.year).toLowerCase().includes(query.toLowerCase())));document.getElementById('sectionTitle').textContent=current==='All'?'Trending now':current==='Watchlist'?'Your watchlist':current;grid.innerHTML=data.length?data.map((t,i)=>`<article class="card" style="animation-delay:${i*.045}s" onclick="openDetail(${t.id})"><div class="poster"><img loading="lazy" src="${t.img}" alt="${t.title} poster" onerror="this.style.opacity='.15'"><span class="rating">★ ${t.rating}</span><button class="bookmark ${watchlist.includes(t.id)?'saved':''}" aria-label="Toggle watchlist" onclick="event.stopPropagation();toggleList(${t.id})">${watchlist.includes(t.id)?'♥':'＋'}</button><div class="poster-overlay"><span class="playcircle">▶</span><small>${t.genre}</small></div></div><h3>${t.title}</h3><div class="sub">${t.type}　·　${t.year}</div></article>`).join(''):'<div class="empty">No titles found. Try another search or category.</div>'}
 let browseRequest=0;
 async function loadTrending(filter=current){
-  if(!['All','Movies','TV Shows'].includes(filter))return;
-  const requestId=++browseRequest;
-  const type=filter==='Movies'?'movie':filter==='TV Shows'?'tv':'all';
-  grid.innerHTML='<div class="empty">Loading trending titles…</div>';
-  try{
-    const response=await fetch('/api/trending?type='+type+'&window=week');
-    if(!response.ok)throw new Error('Trending catalogue unavailable');
-    const payload=await response.json();
-    if(requestId!==browseRequest||current!==filter||query.trim())return;
-    const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
-    const live=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
-      id:4000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
-      title:x.title||x.name||'Untitled',
-      type:x.media_type==='movie'?'Movies':'TV Shows',
-      year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
-      rating:Number(x.vote_average||0).toFixed(1),
-      genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
-      desc:x.overview||'No synopsis available.',
-      img:'https://image.tmdb.org/t/p/w500'+x.poster_path
-    }));
-    if(!live.length)throw new Error('No trending titles returned');
-    titles.splice(0,titles.length,...live);
-    render();
-  }catch(error){
-    if(requestId!==browseRequest||current!==filter)return;
-    titles.splice(0,titles.length);
-    grid.innerHTML='<div class="empty">Trending titles are temporarily unavailable. Please try again later or use search.</div>';
-  }
+ if(!['All','Movies','TV Shows'].includes(filter))return;
+ const requestId=++browseRequest;
+ const type=filter==='Movies'?'movie':filter==='TV Shows'?'tv':'all';
+ grid.innerHTML='<div class="empty">Loading trending titles…</div>';
+ try{
+  const response=await fetch('/api/trending?type='+type+'&window=week');
+  if(!response.ok)throw new Error('Trending catalogue unavailable');
+  const payload=await response.json();
+  if(requestId!==browseRequest||current!==filter||query.trim())return;
+  const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
+  const live=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
+   id:4000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
+   title:x.title||x.name||'Untitled',
+   type:x.media_type==='movie'?'Movies':'TV Shows',
+   year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
+   rating:Number(x.vote_average||0).toFixed(1),
+   genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
+   desc:x.overview||'No synopsis available.',
+   img:'https://image.tmdb.org/t/p/w500'+x.poster_path
+  }));
+  if(!live.length)throw new Error('No trending titles returned');
+  titles.splice(0,titles.length,...live);
+  render();
+ }catch(error){
+  if(requestId!==browseRequest||current!==filter)return;
+  titles.splice(0,titles.length);
+  grid.innerHTML='<div class="empty">Trending titles are temporarily unavailable. Please try again later or use search.</div>';
+ }
 }
 function setFilter(f){if(f==='Hentai'){document.getElementById('agegate').classList.add('show');return}current=f;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));if(['All','Movies','TV Shows'].includes(f)&&!query.trim())loadTrending(f);else render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));
@@ -81,71 +81,71 @@ function titleLabel(t){return escapeText(t.title)}
 let detailRequest=0;
 let seasonRequest=0;
 async function openDetail(id){
-  const requestId=++detailRequest;
-  seasonRequest++;
-  const t=titles.find(x=>x.id===id);if(!t)return;
-  const detail=document.getElementById('detail');
-  document.getElementById('modal').classList.add('open');
-  detail.innerHTML='<div style="padding:36px;text-align:center;color:#a9bad1">Loading title details…</div>';
-  let full=null;
-  if(t.sourceType==='movie'||t.sourceType==='tv'){
-    try{const r=await fetch('/api/details?type='+t.sourceType+'&id='+encodeURIComponent(t.sourceId));if(r.ok)full=await r.json()}catch(error){}
-  }
-  if(requestId!==detailRequest)return;
-  const name=full?.title||full?.name||t.title;
-  const overview=full?.overview||t.desc;
-  const poster=full?.poster_path?'https://image.tmdb.org/t/p/w500'+full.poster_path:t.img;
-  const year=(full?.release_date||full?.first_air_date||'').slice(0,4)||t.year;
-  const rating=Number(full?.vote_average??t.rating)||0;
-  const seasons=(full?.seasons||[]).filter(s=>s.season_number>0);
-  const canBrowse=t.sourceType==='tv'&&seasons.length>0;
-  detail.innerHTML=`<div class="detail"><img src="${escapeText(poster)}" alt="${titleLabel(t)} poster"><div><div class="eyebrow">${escapeText(t.type)} · ${escapeText(year)}</div><h2>${escapeText(name)}</h2><div class="meta"><span>★ ${rating.toFixed(1)}</span><span>${escapeText(t.genre)}</span></div><p>${escapeText(overview)}</p>${canBrowse?`<div class="season-panel"><label for="seasonSelect">SEASON</label><select id="seasonSelect" class="season-select">${seasons.map(s=>`<option value="${s.season_number}">${escapeText(s.name||'Season '+s.season_number)}</option>`).join('')}</select><div id="episodeList" class="episode-list">Choose a season to view episodes.</div></div>`:''}<p class="player-note">Playback stays inside NIXHUB. Video is available only when an authorized provider is configured for this title.</p><div class="actions">${t.sourceType==='movie'?'<button class="primary" onclick="openPlayer('+t.id+')">▶ WATCH MOVIE</button>':''}<button class="secondary" onclick="toggleList(${t.id});openDetail(${t.id})">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ MY LIST'}</button></div></div></div>`;
-  if(canBrowse){const select=document.getElementById('seasonSelect');select.addEventListener('change',()=>loadSeason(t.id,Number(select.value)));loadSeason(t.id,Number(select.value));}
+ const requestId=++detailRequest;
+ seasonRequest++;
+ const t=titles.find(x=>x.id===id);if(!t)return;
+ const detail=document.getElementById('detail');
+ document.getElementById('modal').classList.add('open');
+ detail.innerHTML='<div style="padding:36px;text-align:center;color:#a9bad1">Loading title details…</div>';
+ let full=null;
+ if(t.sourceType==='movie'||t.sourceType==='tv'){
+  try{const r=await fetch('/api/details?type='+t.sourceType+'&id='+encodeURIComponent(t.sourceId));if(r.ok)full=await r.json()}catch(error){}
+ }
+ if(requestId!==detailRequest)return;
+ const name=full?.title||full?.name||t.title;
+ const overview=full?.overview||t.desc;
+ const poster=full?.poster_path?'https://image.tmdb.org/t/p/w500'+full.poster_path:t.img;
+ const year=(full?.release_date||full?.first_air_date||'').slice(0,4)||t.year;
+ const rating=Number(full?.vote_average??t.rating)||0;
+ const seasons=(full?.seasons||[]).filter(s=>s.season_number>0);
+ const canBrowse=t.sourceType==='tv'&&seasons.length>0;
+ detail.innerHTML=`<div class="detail"><img src="${escapeText(poster)}" alt="${titleLabel(t)} poster"><div><div class="eyebrow">${escapeText(t.type)} · ${escapeText(year)}</div><h2>${escapeText(name)}</h2><div class="meta"><span>★ ${rating.toFixed(1)}</span><span>${escapeText(t.genre)}</span></div><p>${escapeText(overview)}</p>${canBrowse?`<div class="season-panel"><label for="seasonSelect">SEASON</label><select id="seasonSelect" class="season-select">${seasons.map(s=>`<option value="${s.season_number}">${escapeText(s.name||'Season '+s.season_number)}</option>`).join('')}</select><div id="episodeList" class="episode-list">Choose a season to view episodes.</div></div>`:''}<p class="player-note">Playback stays inside NIXHUB. Video is available only when an authorized provider is configured for this title.</p><div class="actions">${t.sourceType==='movie'?'<button class="primary" onclick="openPlayer('+t.id+')">▶ WATCH MOVIE</button>':''}<button class="secondary" onclick="toggleList(${t.id});openDetail(${t.id})">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ MY LIST'}</button></div></div></div>`;
+ if(canBrowse){const select=document.getElementById('seasonSelect');select.addEventListener('change',()=>loadSeason(t.id,Number(select.value)));loadSeason(t.id,Number(select.value));}
 }
 async function loadSeason(id,seasonNumber){
-  const requestId=++seasonRequest;
-  const t=titles.find(x=>x.id===id);const list=document.getElementById('episodeList');if(!t||!list||t.sourceType!=='tv')return;
-  list.innerHTML='<div class="episode-loading">Loading episodes…</div>';
-  try{
-    const r=await fetch('/api/season?type=tv&id='+encodeURIComponent(t.sourceId)+'&season='+encodeURIComponent(seasonNumber));
-    if(!r.ok)throw new Error('Episode metadata unavailable');
-    const data=await r.json();if(requestId!==seasonRequest||document.getElementById('episodeList')!==list)return;const episodes=data.episodes||[];
-    list.innerHTML=episodes.length?episodes.map(ep=>`<button class="episode-row" onclick="openPlayer(${t.id},${seasonNumber},${Number(ep.episode_number)})"><span class="episode-number">E${String(ep.episode_number).padStart(2,'0')}</span><span class="episode-copy"><strong>${escapeText(ep.name||'Episode '+ep.episode_number)}</strong><small>${escapeText(ep.overview||'Episode description unavailable.')}</small></span><span class="episode-play">▶</span></button>`).join(''):'<div class="episode-loading">No episode information is available for this season.</div>';
-  }catch(error){if(requestId===seasonRequest&&document.getElementById('episodeList')===list)list.innerHTML='<div class="episode-loading">Could not load episode information. Please try again.</div>'; }
+ const requestId=++seasonRequest;
+ const t=titles.find(x=>x.id===id);const list=document.getElementById('episodeList');if(!t||!list||t.sourceType!=='tv')return;
+ list.innerHTML='<div class="episode-loading">Loading episodes…</div>';
+ try{
+  const r=await fetch('/api/season?type=tv&id='+encodeURIComponent(t.sourceId)+'&season='+encodeURIComponent(seasonNumber));
+  if(!r.ok)throw new Error('Episode metadata unavailable');
+  const data=await r.json();if(requestId!==seasonRequest||document.getElementById('episodeList')!==list)return;const episodes=data.episodes||[];
+  list.innerHTML=episodes.length?episodes.map(ep=>`<button class="episode-row" onclick="openPlayer(${t.id},${seasonNumber},${Number(ep.episode_number)})"><span class="episode-number">E${String(ep.episode_number).padStart(2,'0')}</span><span class="episode-copy"><strong>${escapeText(ep.name||'Episode '+ep.episode_number)}</strong><small>${escapeText(ep.overview||'Episode description unavailable.')}</small></span><span class="episode-play">▶</span></button>`).join(''):'<div class="episode-loading">No episode information is available for this season.</div>';
+ }catch(error){if(requestId===seasonRequest&&document.getElementById('episodeList')===list)list.innerHTML='<div class="episode-loading">Could not load episode information. Please try again.</div>'; }
 }
 async function openPlayer(id,seasonNumber=null,episodeNumber=null){
-  detailRequest++;seasonRequest++;
-  const t=titles.find(x=>x.id===id);if(!t)return;
-  const detail=document.getElementById('detail');
-  const isTv=t.sourceType==='tv';
-  const isMovie=t.sourceType==='movie';
-  const episodeLabel=seasonNumber!==null&&episodeNumber!==null?' · S'+String(seasonNumber).padStart(2,'0')+' E'+String(episodeNumber).padStart(2,'0'):'';
-  const title=titleLabel(t)+escapeText(episodeLabel);
-  document.getElementById('modal').classList.add('open');
-  if(!isTv&&!isMovie){
-    detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>This title has no NexStream playback mapping</strong><p>NexStream currently supports TMDB movie and TV IDs. Anime playback remains separate.</p></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
-    return;
+ detailRequest++;seasonRequest++;
+ const t=titles.find(x=>x.id===id);if(!t)return;
+ const detail=document.getElementById('detail');
+ const isTv=t.sourceType==='tv';
+ const isMovie=t.sourceType==='movie';
+ const episodeLabel=seasonNumber!==null&&episodeNumber!==null?' · S'+String(seasonNumber).padStart(2,'0')+' E'+String(episodeNumber).padStart(2,'0'):'';
+ const title=titleLabel(t)+escapeText(episodeLabel);
+ document.getElementById('modal').classList.add('open');
+ if(!isTv&&!isMovie){
+  detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>This title has no playback mapping</strong><p> currently supports TMDB movie and TV IDs. Anime playback remains separate.</p></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
+  return;
+ }
+ detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER · </div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Connecting to …</strong><p>Loading the embedded player inside NIXHUB.</p><span class="provider-state">CONNECTING</span></div><div class="player-footer"><span>In-site playback · </span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
+ try{
+  const params=new URLSearchParams({type:isTv?'tv':'movie',id:String(t.sourceId)});
+  if(isTv){
+   if(seasonNumber===null||episodeNumber===null)throw new Error('Select an episode before starting TV playback.');
+   params.set('season',String(seasonNumber));
+   params.set('episode',String(episodeNumber));
   }
-  detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER · NEXSTREAM</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Connecting to NexStream…</strong><p>Loading the embedded player inside NIXHUB.</p><span class="provider-state">CONNECTING</span></div><div class="player-footer"><span>In-site playback · NexStream</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
-  try{
-    const params=new URLSearchParams({type:isTv?'tv':'movie',id:String(t.sourceId)});
-    if(isTv){
-      if(seasonNumber===null||episodeNumber===null)throw new Error('Select an episode before starting TV playback.');
-      params.set('season',String(seasonNumber));
-      params.set('episode',String(episodeNumber));
-    }
-    const response=await fetch('/api/player?'+params.toString(),{cache:'no-store'});
-    const payload=await response.json();
-    if(!response.ok||!payload.embedUrl)throw new Error(payload.error||'NexStream could not provide a player for this title.');
-    if(!document.getElementById('modal').classList.contains('open'))return;
-    const screen=detail.querySelector('.player-screen');
-    if(!screen)return;
-    screen.classList.add('player-ready');
-    screen.innerHTML=`<iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title="NexStream player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-  }catch(error){
-    const screen=detail.querySelector('.player-screen');
-    if(screen)screen.innerHTML=`<div class="player-status-icon">!</div><strong>Playback could not start</strong><p>${escapeText(error.message||'NexStream is temporarily unavailable.')}</p><span class="provider-state">CHECK API KEY OR TITLE AVAILABILITY</span>`;
-  }
+  const response=await fetch('/api/player?'+params.toString(),{cache:'no-store'});
+  const payload=await response.json();
+  if(!response.ok||!payload.embedUrl)throw new Error(payload.error||' could not provide a player for this title.');
+  if(!document.getElementById('modal').classList.contains('open'))return;
+  const screen=detail.querySelector('.player-screen');
+  if(!screen)return;
+  screen.classList.add('player-ready');
+  screen.innerHTML=`<iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title=" player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ }catch(error){
+  const screen=detail.querySelector('.player-screen');
+  if(screen)screen.innerHTML=`<div class="player-status-icon">!</div><strong>Playback could not start</strong><p>${escapeText(error.message||' is temporarily unavailable.')}</p><span class="provider-state">CHECK API KEY OR TITLE AVAILABILITY</span>`;
+ }
 }
 function closeModal(){detailRequest++;seasonRequest++;document.getElementById('modal').classList.remove('open')}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
@@ -155,39 +155,39 @@ const bundledTitles=[...titles];
 let onlineSearchTimer;
 let onlineSearchRequest=0;
 document.getElementById('search').addEventListener('input',e=>{
-  const term=e.target.value.trim();
-  const requestId=++onlineSearchRequest;
-  clearTimeout(onlineSearchTimer);
-  if(term.length===0){loadTrending(current);return;}
-  if(term.length<2)return;
-  onlineSearchTimer=setTimeout(async()=>{
-    try{
-      const response=await fetch('/api/search?query='+encodeURIComponent(term));
-      if(!response.ok)return;
-      const payload=await response.json();
-      if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
-      let animeResults=[];
-      try {
-        const animeResponse=await fetch('/api/anime-search?query='+encodeURIComponent(term));
-        if(animeResponse.ok){const animePayload=await animeResponse.json();animeResults=animePayload.results||[];}
-      } catch(error) {}
-      const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
-      const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
-        id:2000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
-        title:x.title||x.name||'Untitled',
-        type:x.media_type==='movie'?'Movies':x.media_type==='anime'?'Anime':'TV Shows',
-        year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
-        rating:Number(x.vote_average||0).toFixed(1),
-        genre:(x.genres||((x.genre_ids||[]).map(g=>genreNames[g]||''))).slice(0,3).map(g=>typeof g==='string'?g:g).filter(Boolean).join(' · ')||'Discover',
-        desc:x.overview||'No synopsis available.',
-        img:x.media_type==='anime'?x.poster_path:'https://image.tmdb.org/t/p/w500'+x.poster_path
-      }));
-      if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
-      const anime=animeResults.map(x=>({...x,id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime'}));
-      titles.splice(0,titles.length,...online,...anime);
-      render();
-    }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
-  },450);
+ const term=e.target.value.trim();
+ const requestId=++onlineSearchRequest;
+ clearTimeout(onlineSearchTimer);
+ if(term.length===0){loadTrending(current);return;}
+ if(term.length<2)return;
+ onlineSearchTimer=setTimeout(async()=>{
+  try{
+   const response=await fetch('/api/search?query='+encodeURIComponent(term));
+   if(!response.ok)return;
+   const payload=await response.json();
+   if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
+   let animeResults=[];
+   try {
+    const animeResponse=await fetch('/api/anime-search?query='+encodeURIComponent(term));
+    if(animeResponse.ok){const animePayload=await animeResponse.json();animeResults=animePayload.results||[];}
+   } catch(error) {}
+   const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
+   const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
+    id:2000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
+    title:x.title||x.name||'Untitled',
+    type:x.media_type==='movie'?'Movies':x.media_type==='anime'?'Anime':'TV Shows',
+    year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
+    rating:Number(x.vote_average||0).toFixed(1),
+    genre:(x.genres||((x.genre_ids||[]).map(g=>genreNames[g]||''))).slice(0,3).map(g=>typeof g==='string'?g:g).filter(Boolean).join(' · ')||'Discover',
+    desc:x.overview||'No synopsis available.',
+    img:x.media_type==='anime'?x.poster_path:'https://image.tmdb.org/t/p/w500'+x.poster_path
+   }));
+   if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
+   const anime=animeResults.map(x=>({...x,id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime'}));
+   titles.splice(0,titles.length,...online,...anime);
+   render();
+  }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
+ },450);
 });
 loadTrending('All');
 </script></body></html>
