@@ -40,7 +40,38 @@ const titles=[
 let current='All',query='',watchlist=JSON.parse(localStorage.getItem('nixhub-list')||'[]');
 const grid=document.getElementById('grid');
 function render(){let data=titles.filter(t=>(current==='All'||t.type===current||(current==='Watchlist'&&watchlist.includes(t.id)))&&(!query||(t.title+' '+t.genre+' '+t.year).toLowerCase().includes(query.toLowerCase())));document.getElementById('sectionTitle').textContent=current==='All'?'Trending now':current==='Watchlist'?'Your watchlist':current;grid.innerHTML=data.length?data.map((t,i)=>`<article class="card" style="animation-delay:${i*.045}s" onclick="openDetail(${t.id})"><div class="poster"><img loading="lazy" src="${t.img}" alt="${t.title} poster" onerror="this.style.opacity='.15'"><span class="rating">★ ${t.rating}</span><button class="bookmark ${watchlist.includes(t.id)?'saved':''}" aria-label="Toggle watchlist" onclick="event.stopPropagation();toggleList(${t.id})">${watchlist.includes(t.id)?'♥':'＋'}</button><div class="poster-overlay"><span class="playcircle">▶</span><small>${t.genre}</small></div></div><h3>${t.title}</h3><div class="sub">${t.type}　·　${t.year}</div></article>`).join(''):'<div class="empty">No titles found. Try another search or category.</div>'}
-function setFilter(f){if(f==='Hentai'){document.getElementById('agegate').classList.add('show');return}current=f;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
+let browseRequest=0;
+async function loadTrending(filter=current){
+  if(!['All','Movies','TV Shows'].includes(filter))return;
+  const requestId=++browseRequest;
+  const type=filter==='Movies'?'movie':filter==='TV Shows'?'tv':'all';
+  grid.innerHTML='<div class="empty">Loading trending titles…</div>';
+  try{
+    const response=await fetch('/api/trending?type='+type+'&window=week');
+    if(!response.ok)throw new Error('Trending catalogue unavailable');
+    const payload=await response.json();
+    if(requestId!==browseRequest||current!==filter||query.trim())return;
+    const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
+    const live=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
+      id:4000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
+      title:x.title||x.name||'Untitled',
+      type:x.media_type==='movie'?'Movies':'TV Shows',
+      year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
+      rating:Number(x.vote_average||0).toFixed(1),
+      genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
+      desc:x.overview||'No synopsis available.',
+      img:'https://image.tmdb.org/t/p/w500'+x.poster_path
+    }));
+    if(!live.length)throw new Error('No trending titles returned');
+    titles.splice(0,titles.length,...live);
+    render();
+  }catch(error){
+    if(requestId!==browseRequest||current!==filter)return;
+    titles.splice(0,titles.length);
+    grid.innerHTML='<div class="empty">Trending titles are temporarily unavailable. Please try again later or use search.</div>';
+  }
+}
+function setFilter(f){if(f==='Hentai'){document.getElementById('agegate').classList.add('show');return}current=f;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));if(['All','Movies','TV Shows'].includes(f)&&!query.trim())loadTrending(f);else render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;render()});
 function genreSearch(g){document.getElementById('search').value=g;query=g;render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
@@ -100,7 +131,7 @@ document.getElementById('search').addEventListener('input',e=>{
   const term=e.target.value.trim();
   const requestId=++onlineSearchRequest;
   clearTimeout(onlineSearchTimer);
-  if(term.length===0){titles.splice(0,titles.length,...bundledTitles);render();return;}
+  if(term.length===0){loadTrending(current);return;}
   if(term.length<2)return;
   onlineSearchTimer=setTimeout(async()=>{
     try{
@@ -126,10 +157,10 @@ document.getElementById('search').addEventListener('input',e=>{
       }));
       if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
       const anime=animeResults.map(x=>({...x,id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime'}));
-      titles.splice(0,titles.length,...bundledTitles,...online,...anime);
+      titles.splice(0,titles.length,...online,...anime);
       render();
     }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
   },450);
 });
-render();
+loadTrending('All');
 </script></body></html>
