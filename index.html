@@ -47,7 +47,11 @@ function genreSearch(g){document.getElementById('search').value=g;query=g;render
 function toggleList(id){watchlist=watchlist.includes(id)?watchlist.filter(x=>x!==id):[...watchlist,id];localStorage.setItem('nixhub-list',JSON.stringify(watchlist));render();toast(watchlist.includes(id)?'Added to your list':'Removed from your list')}
 function escapeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function titleLabel(t){return escapeText(t.title)}
+let detailRequest=0;
+let seasonRequest=0;
 async function openDetail(id){
+  const requestId=++detailRequest;
+  seasonRequest++;
   const t=titles.find(x=>x.id===id);if(!t)return;
   const detail=document.getElementById('detail');
   document.getElementById('modal').classList.add('open');
@@ -56,6 +60,7 @@ async function openDetail(id){
   if(t.sourceType==='movie'||t.sourceType==='tv'){
     try{const r=await fetch('/api/details?type='+t.sourceType+'&id='+encodeURIComponent(t.sourceId));if(r.ok)full=await r.json()}catch(error){}
   }
+  if(requestId!==detailRequest)return;
   const name=full?.title||full?.name||t.title;
   const overview=full?.overview||t.desc;
   const poster=full?.poster_path?'https://image.tmdb.org/t/p/w500'+full.poster_path:t.img;
@@ -67,29 +72,33 @@ async function openDetail(id){
   if(canBrowse){const select=document.getElementById('seasonSelect');select.addEventListener('change',()=>loadSeason(t.id,Number(select.value)));loadSeason(t.id,Number(select.value));}
 }
 async function loadSeason(id,seasonNumber){
+  const requestId=++seasonRequest;
   const t=titles.find(x=>x.id===id);const list=document.getElementById('episodeList');if(!t||!list||t.sourceType!=='tv')return;
   list.innerHTML='<div class="episode-loading">Loading episodes…</div>';
   try{
     const r=await fetch('/api/season?type=tv&id='+encodeURIComponent(t.sourceId)+'&season='+encodeURIComponent(seasonNumber));
     if(!r.ok)throw new Error('Episode metadata unavailable');
-    const data=await r.json();const episodes=data.episodes||[];
+    const data=await r.json();if(requestId!==seasonRequest||document.getElementById('episodeList')!==list)return;const episodes=data.episodes||[];
     list.innerHTML=episodes.length?episodes.map(ep=>`<button class="episode-row" onclick="openPlayer(${t.id},${seasonNumber},${Number(ep.episode_number)})"><span class="episode-number">E${String(ep.episode_number).padStart(2,'0')}</span><span class="episode-copy"><strong>${escapeText(ep.name||'Episode '+ep.episode_number)}</strong><small>${escapeText(ep.overview||'Episode description unavailable.')}</small></span><span class="episode-play">▶</span></button>`).join(''):'<div class="episode-loading">No episode information is available for this season.</div>';
-  }catch(error){list.innerHTML='<div class="episode-loading">Could not load episode information. Please try again.</div>';}
+  }catch(error){if(requestId===seasonRequest&&document.getElementById('episodeList')===list)list.innerHTML='<div class="episode-loading">Could not load episode information. Please try again.</div>'; }
 }
 function openPlayer(id,seasonNumber=null,episodeNumber=null){
+  detailRequest++;seasonRequest++;
   const t=titles.find(x=>x.id===id);if(!t)return;
   const episodeLabel=seasonNumber!==null&&episodeNumber!==null?' · S'+String(seasonNumber).padStart(2,'0')+' E'+String(episodeNumber).padStart(2,'0'):'';
   document.getElementById('detail').innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${titleLabel(t)}${escapeText(episodeLabel)}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Playback provider not connected</strong><p>NIXHUB is ready to display an authorized video source here. No external streaming website will be opened and no unverified stream will be loaded.</p><span class="provider-state">WAITING FOR AUTHORIZED SOURCE</span></div><div class="player-footer"><span>In-site playback · ${t.sourceType==='tv'?'TV episode':'Title'} view</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
   document.getElementById('modal').classList.add('open');
 }
-function closeModal(){document.getElementById('modal').classList.remove('open')}
+function closeModal(){detailRequest++;seasonRequest++;document.getElementById('modal').classList.remove('open')}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
 function confirmAdult(){document.getElementById('agegate').classList.remove('show');toast('Adult catalogue is not connected yet.')}
 function leaveAdult(){document.getElementById('agegate').classList.remove('show')}
 const bundledTitles=[...titles];
 let onlineSearchTimer;
+let onlineSearchRequest=0;
 document.getElementById('search').addEventListener('input',e=>{
   const term=e.target.value.trim();
+  const requestId=++onlineSearchRequest;
   clearTimeout(onlineSearchTimer);
   if(term.length===0){titles.splice(0,titles.length,...bundledTitles);render();return;}
   if(term.length<2)return;
@@ -98,6 +107,7 @@ document.getElementById('search').addEventListener('input',e=>{
       const response=await fetch('/api/search?query='+encodeURIComponent(term));
       if(!response.ok)return;
       const payload=await response.json();
+      if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
       let animeResults=[];
       try {
         const animeResponse=await fetch('/api/anime-search?query='+encodeURIComponent(term));
@@ -114,6 +124,7 @@ document.getElementById('search').addEventListener('input',e=>{
         desc:x.overview||'No synopsis available.',
         img:x.media_type==='anime'?x.poster_path:'https://image.tmdb.org/t/p/w500'+x.poster_path
       }));
+      if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
       const anime=animeResults.map(x=>({...x,id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime'}));
       titles.splice(0,titles.length,...bundledTitles,...online,...anime);
       render();
