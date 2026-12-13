@@ -66,7 +66,7 @@ The Worker provides:
 
 Create a TMDB account and obtain an API Read Access Token from your account settings. Add it as a Cloudflare Worker secret named TMDB_READ_TOKEN. Never put API credentials in browser JavaScript or commit them to this public repository.
 
-TMDB and AniList provide metadata and artwork, not streaming rights.The configured playback service supplies an embeddable player; an API key alone does not establish rights to distribute every title, so use it only for content and territories covered by the provider's permissions and terms. AniList search does not require a private API token.
+TMDB and AniList provide metadata and artwork, not streaming rights. The configured playback service supplies an embeddable player; an API key alone does not establish rights to distribute every title, so use it only for content and territories covered by the provider's permissions and terms. AniList search does not require a private API token.
 
 ## Video playback
 
