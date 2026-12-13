@@ -30,6 +30,33 @@ export default {
         });
       }
 
+      if (url.pathname === "/api/player") {
+        if (!env.NEXSTREAM_API_KEY) {
+          return json({ error: "NexStream is not configured yet." }, 503, { "cache-control": "no-store" });
+        }
+
+        const type = url.searchParams.get("type");
+        const id = url.searchParams.get("id");
+        const season = url.searchParams.get("season");
+        const episode = url.searchParams.get("episode");
+
+        if (!["movie", "tv"].includes(type) || !validId(id)) {
+          return json({ error: "Invalid playback reference." }, 400, { "cache-control": "no-store" });
+        }
+
+        let path = "/embed/movie/" + id;
+        if (type === "tv") {
+          if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) {
+            return json({ error: "A valid season and episode are required for TV playback." }, 400, { "cache-control": "no-store" });
+          }
+          path = "/embed/tv/" + id + "/" + season + "/" + episode;
+        }
+
+        const embed = new URL(path, "https://api.codespecters.com");
+        embed.searchParams.set("apikey", env.NEXSTREAM_API_KEY);
+        return json({ embedUrl: embed.toString() }, 200, { "cache-control": "no-store" });
+      }
+
       if (url.pathname === "/api/anime-search") {
         const query = (url.searchParams.get("query") || "").trim().slice(0, 100);
         if (query.length < 2) return json({ error: "Enter at least two characters." }, 400);
