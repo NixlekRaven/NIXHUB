@@ -47,7 +47,7 @@ export default {
 
         let path = "/embed/movie/" + id;
         if (type === "tv") {
-          if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) {
+          if (!/^\d{1,3}$/.test(season || "") || !/^\d{1,3}$/.test(episode || "")) {
             return json({ error: "A valid season and episode are required for TV playback." }, 400, { "cache-control": "no-store" });
           }
           path = "/embed/tv/" + id + "/" + season + "/" + episode;
