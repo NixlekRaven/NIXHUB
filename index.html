@@ -123,10 +123,10 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
  const title=titleLabel(t)+escapeText(episodeLabel);
  document.getElementById('modal').classList.add('open');
  if(!isTv&&!isMovie){
-  detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>This title has no playback mapping</strong><p> currently supports TMDB movie and TV IDs. Anime playback remains separate.</p></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
+  detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>This title has no playback mapping</strong><p>Movie and TV playback is available for supported TMDB titles. Anime playback remains separate.</p></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
   return;
  }
- detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER · </div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Connecting to …</strong><p>Loading the embedded player inside NIXHUB.</p><span class="provider-state">CONNECTING</span></div><div class="player-footer"><span>In-site playback · </span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
+ detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Connecting to streaming service…</strong><p>Loading the embedded player inside NIXHUB.</p><span class="provider-state">CONNECTING</span></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
  try{
   const params=new URLSearchParams({type:isTv?'tv':'movie',id:String(t.sourceId)});
   if(isTv){
@@ -136,7 +136,7 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
   }
   const response=await fetch('/api/player?'+params.toString(),{cache:'no-store'});
   const payload=await response.json();
-  if(!response.ok||!payload.embedUrl)throw new Error(payload.error||' could not provide a player for this title.');
+  if(!response.ok||!payload.embedUrl)throw new Error(payload.error||'The streaming service could not provide a player for this title.');
   if(!document.getElementById('modal').classList.contains('open'))return;
   const screen=detail.querySelector('.player-screen');
   if(!screen)return;
