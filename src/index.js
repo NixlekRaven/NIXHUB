@@ -26,7 +26,8 @@ export default {
       if (url.pathname === "/api/health") {
         return json({
           status: "ok",
-          metadataConfigured: Boolean(env.TMDB_READ_TOKEN)
+          metadataConfigured: Boolean(env.TMDB_READ_TOKEN),
+          playbackConfigured: Boolean(env.NEXSTREAM_API_KEY)
         });
       }
 
