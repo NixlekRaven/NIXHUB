@@ -76,6 +76,12 @@
 .mini-player-body .player-frame{height:100%;min-height:0;border-radius:0}
 @media(max-width:700px){.announcement{font-size:10px;padding:7px 3%}.mini-player{right:10px;bottom:calc(76px + env(safe-area-inset-bottom));width:min(310px,calc(100vw - 20px))}}
 @media(prefers-reduced-motion:reduce){.dev-name,.dev-name:after{animation:none}.dev-name:after{content:"NIXLEK"}}
+</style><style>
+.player-api-tools{position:absolute;left:12px;top:12px;z-index:5;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;max-width:calc(100% - 70px)}
+.player-api-check{border:1px solid rgba(190,220,255,.35);border-radius:9px;background:rgba(3,9,20,.82);color:#eaf6ff;padding:9px 11px;font-size:11px;font-weight:800;backdrop-filter:blur(8px)}
+.player-api-check:hover{border-color:var(--cyan)}
+.player-api-result{display:none;max-width:min(360px,75vw);padding:10px 12px;border:1px solid rgba(53,217,245,.3);border-radius:9px;background:rgba(3,9,20,.94);color:#cfe8ff;font-size:11px;line-height:1.6;white-space:pre-wrap}
+.player-api-result.show{display:block}
 </style></head>
 <body>
 <div class="announcement" id="announcement"><span><strong>Ad notice:</strong> NIXHUB has no built-in ads; streaming sources may show them. NIXLEK apologizes — we'll keep improving as NIXHUB grows.</span><button type="button" aria-label="Dismiss announcement" onclick="document.getElementById('announcement').remove()">×</button></div>
@@ -233,12 +239,60 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
   const screen=detail.querySelector('.player-screen');
   if(!screen)return;
   screen.classList.add('player-ready');
-  screen.innerHTML=`<div class="player-stage" id="playerStage"><iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title="NIXHUB player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><button class="player-fullscreen" type="button" aria-label="Toggle fullscreen" title="Fullscreen" onclick="togglePlayerFullscreen()">⛶</button></div>`;
+  screen.innerHTML=`<div class="player-stage" id="playerStage"><iframe class="player-frame" src="${escapeText(payload.embedUrl)}" title="NIXHUB player: ${title}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="player-api-tools"><button class="player-api-check" type="button" onclick="diagnosePlayerApi()">CHECK PLAYER API</button><div class="player-api-result" id="playerApiResult" role="status" aria-live="polite"></div></div><button class="player-fullscreen" type="button" aria-label="Toggle fullscreen" title="Fullscreen" onclick="togglePlayerFullscreen()">⛶</button></div>`;
  }catch(error){
   const screen=detail.querySelector('.player-screen');
   if(screen)screen.innerHTML=`<div class="player-status-icon">!</div><strong>Playback could not start</strong><p>${escapeText(error.message||' is temporarily unavailable.')}</p><span class="provider-state">CHECK API KEY OR TITLE AVAILABILITY</span>`;
  }
 }
+
+// Read-only PlayerJS iframe API check. It requests playback metadata only;
+// it never asks for media URLs, playlist source URLs, credentials, or DRM data.
+async function diagnosePlayerApi(){
+ const stage=document.getElementById('playerStage')||document.querySelector('#miniPlayerBody .player-stage');
+ const frame=stage?.querySelector('iframe');
+ const result=document.getElementById('playerApiResult');
+ if(!frame||!result){toast('Player iframe is not available.');return;}
+ result.classList.add('show');
+ result.textContent='Checking PlayerJS iframe API…';
+ let targetOrigin;
+ try{targetOrigin=new URL(frame.src).origin;}catch(error){result.textContent='Could not identify the player origin.';return;}
+ const requested=['time','duration','playing','qualities'];
+ const answers={};
+ const listener=event=>{
+  if(event.source!==frame.contentWindow||event.origin!==targetOrigin)return;
+  const data=event.data;
+  if(!data||typeof data!=='object'||typeof data.event!=='string'||!requested.includes(data.event))return;
+  const value=data.answer;
+  if(typeof value==='string'||typeof value==='number'||typeof value==='boolean'||value===null){
+   answers[data.event]=value;
+  }else if(Array.isArray(value)){
+   answers[data.event]=value.length+' item(s)';
+  }else if(value&&typeof value==='object'){
+   answers[data.event]='object response';
+  }
+ };
+ window.addEventListener('message',listener);
+ try{
+  for(const command of requested){
+   frame.contentWindow.postMessage({api:command},targetOrigin);
+   await new Promise(resolve=>setTimeout(resolve,180));
+  }
+  await new Promise(resolve=>setTimeout(resolve,1800));
+ }catch(error){
+  result.textContent='Could not send the PlayerJS API requests. The iframe may block postMessage.';
+  window.removeEventListener('message',listener);
+  return;
+ }
+ window.removeEventListener('message',listener);
+ const received=Object.keys(answers);
+ if(!received.length){
+  result.textContent='No PlayerJS API response received. Possible reasons: postMessage API is disabled by the provider, this is not a PlayerJS iframe, or the player has not initialized.';
+  return;
+ }
+ result.textContent='PlayerJS API responded.\n'+received.map(key=>key+': '+String(answers[key])).join('\n')+'\n\nRead-only metadata check only; no media source URLs were requested.';
+}
+
 function closeModal(){
  const modal=document.getElementById('modal');
  if(modal.querySelector('.player-frame')){minimizePlayer();return;}
