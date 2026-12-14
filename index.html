@@ -270,7 +270,8 @@ async function searchOnline(term){
  clearTimeout(onlineSearchTimer);
  if(term.trim().length<2){
   if(current==='Anime')loadAnimeCatalog();
-  else if(!term.trim())loadTrending(current);
+  else if(!term.trim()&&['All','Movies','TV Shows'].includes(current))loadTrending(current);
+  else if(!term.trim())render();
   return;
  }
  onlineSearchTimer=setTimeout(async()=>{
