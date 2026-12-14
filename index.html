@@ -254,45 +254,60 @@ async function diagnosePlayerApi(){
  const result=document.getElementById('playerApiResult');
  if(!frame||!result){toast('Player iframe is not available.');return;}
  result.classList.add('show');
- result.textContent='Checking PlayerJS iframe API…';
- let targetOrigin;
- try{targetOrigin=new URL(frame.src).origin;}catch(error){result.textContent='Could not identify the player origin.';return;}
- const requested=['time','duration','playing','qualities'];
- const answers={};
+ let frameUrl;
+ try{frameUrl=new URL(frame.src);}catch(error){result.textContent='The iframe URL could not be inspected.';return;}
+ const frameOrigin=frameUrl.origin;
+ const sameOrigin=frameOrigin===window.location.origin;
+ const frameInfo={
+  frameHost:frameUrl.hostname,
+  framePath:frameUrl.pathname,
+  frameOrigin,
+  sameOrigin,
+  sandbox:frame.getAttribute('sandbox')||'not set',
+  allow:frame.getAttribute('allow')||'not set',
+  referrerPolicy:frame.referrerPolicy||'default',
+  directIframeCount:document.querySelectorAll('iframe').length,
+  nestedFrameDOMAccessible:false
+ };
+ if(sameOrigin){
+  try{
+   frameInfo.nestedFrameDOMAccessible=Boolean(frame.contentDocument);
+   frameInfo.nestedIframeCount=frame.contentDocument?.querySelectorAll('iframe').length||0;
+  }catch(error){}
+ }
+ const observed=[];
  const listener=event=>{
-  if(event.source!==frame.contentWindow||event.origin!==targetOrigin)return;
+  if(event.source!==frame.contentWindow)return;
   const data=event.data;
-  if(!data||typeof data!=='object'||typeof data.event!=='string'||!requested.includes(data.event))return;
-  const value=data.answer;
-  if(typeof value==='string'||typeof value==='number'||typeof value==='boolean'||value===null){
-   answers[data.event]=value;
-  }else if(Array.isArray(value)){
-   answers[data.event]=value.length+' item(s)';
-  }else if(value&&typeof value==='object'){
-   answers[data.event]='object response';
+  let shape='non-object';
+  let keys=[];
+  if(data&&typeof data==='object'){
+   keys=Object.keys(data).slice(0,12);
+   shape=Array.isArray(data)?'array':'object';
+  }else if(typeof data==='string'){
+   shape='string';
+   try{
+    const parsed=JSON.parse(data);
+    if(parsed&&typeof parsed==='object')keys=Object.keys(parsed).slice(0,12);
+   }catch(error){}
   }
+  observed.push({
+   origin:event.origin,
+   expectedFrameOrigin:event.origin===frameOrigin,
+   dataShape:shape,
+   dataKeys:keys,
+   messageType:typeof data==='object'&&data?String(data.type||data.event||data.command||'').slice(0,60):'',
+   timestamp:new Date().toISOString()
+  });
+  if(observed.length>20)observed.shift();
  };
  window.addEventListener('message',listener);
- try{
-  for(const command of requested){
-   frame.contentWindow.postMessage({api:command},targetOrigin);
-   await new Promise(resolve=>setTimeout(resolve,180));
-  }
-  await new Promise(resolve=>setTimeout(resolve,1800));
- }catch(error){
-  result.textContent='Could not send the PlayerJS API requests. The iframe may block postMessage.';
-  window.removeEventListener('message',listener);
-  return;
- }
+ result.textContent='Inspecting iframe metadata and passively observing messages for 5 seconds…';
+ await new Promise(resolve=>setTimeout(resolve,5000));
  window.removeEventListener('message',listener);
- const received=Object.keys(answers);
- if(!received.length){
-  result.textContent='No PlayerJS API response received. Possible reasons: postMessage API is disabled by the provider, this is not a PlayerJS iframe, or the player has not initialized.';
-  return;
- }
- result.textContent='PlayerJS API responded.\n'+received.map(key=>key+': '+String(answers[key])).join('\n')+'\n\nRead-only metadata check only; no media source URLs were requested.';
+ const report={...frameInfo,messagesFromPlayer:observed.length,observedMessageMetadata:observed};
+ result.textContent=JSON.stringify(report,null,2);
 }
-
 function closeModal(){
  const modal=document.getElementById('modal');
  if(modal.querySelector('.player-frame')){minimizePlayer();return;}
