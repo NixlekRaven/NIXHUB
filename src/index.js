@@ -75,6 +75,27 @@ export default {
     return json({ results }, 200, { "cache-control": "public, max-age=600" });
    }
 
+   if (url.pathname === "/api/anime-details") {
+    const id = url.searchParams.get("id");
+    if (!validId(id)) return json({ error: "Invalid anime reference." }, 400);
+    const gql = "query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english native } description(asHtml: false) seasonYear averageScore genres coverImage { large } format episodes status relations { edges { relationType node { id type format status episodes title { romaji english } } } } } }";
+    const upstream = await fetch("https://graphql.anilist.co", {
+     method: "POST",
+     headers: { "content-type": "application/json", "accept": "application/json" },
+     body: JSON.stringify({ query: gql, variables: { id: Number(id) } })
+    });
+    if (!upstream.ok) return json({ error: "Anime details provider request failed." }, 502);
+    const body = await upstream.json();
+    const item = body.data?.Media;
+    if (!item) return json({ error: "Anime title not found." }, 404);
+    return json({
+     id: item.id, title: item.title || {}, description: (item.description || "").replace(/<[^>]*>/g, "").slice(0, 1200),
+     seasonYear: item.seasonYear || null, averageScore: item.averageScore || 0, genres: item.genres || [],
+     coverImage: item.coverImage || {}, format: item.format || "", episodes: item.episodes || null,
+     status: item.status || "", relations: item.relations || { edges: [] }
+    }, 200, { "cache-control": "public, max-age=600" });
+   }
+
    if (url.pathname === "/api/anime-search") {
     const query = (url.searchParams.get("query") || "").trim().slice(0, 100);
     if (query.length < 2) return json({ error: "Enter at least two characters." }, 400);
