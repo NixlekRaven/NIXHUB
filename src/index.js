@@ -31,6 +31,76 @@ export default {
     });
    }
 
+   if (url.pathname === "/api/player-diagnostic") {
+    if (!env.STREAM_API_KEY) {
+     return json({ error: "STREAM_API_KEY is not configured in this environment." }, 503, { "cache-control": "no-store" });
+    }
+
+    const type = url.searchParams.get("type");
+    const id = url.searchParams.get("id");
+    const season = url.searchParams.get("season");
+    const episode = url.searchParams.get("episode");
+
+    if (!["movie", "tv"].includes(type) || !validId(id)) {
+     return json({ error: "Invalid playback reference." }, 400, { "cache-control": "no-store" });
+    }
+
+    let path = "/embed/movie/" + id;
+    if (type === "tv") {
+     if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) {
+      return json({ error: "A valid season and episode are required for TV diagnostics." }, 400, { "cache-control": "no-store" });
+     }
+     path = "/embed/tv/" + id + "/" + season + "/" + episode;
+    }
+
+    const embed = new URL(path, "https://api.codespecters.com");
+    embed.searchParams.set("apikey", env.STREAM_API_KEY);
+    const siteOrigin = url.origin;
+
+    try {
+     const upstream = await fetch(embed.toString(), {
+      headers: {
+       "Accept": "text/html,application/json;q=0.9,*/*;q=0.8",
+       "Referer": siteOrigin + "/",
+       "Origin": siteOrigin
+      },
+      redirect: "follow"
+     });
+     const contentType = upstream.headers.get("content-type") || "unknown";
+     const finalUrl = new URL(upstream.url || embed.toString());
+     const body = (await upstream.text()).slice(0, 500000);
+     const isJson = contentType.includes("application/json");
+     let jsonKeys = [];
+     if (isJson) {
+      try {
+       const parsed = JSON.parse(body);
+       if (parsed && typeof parsed === "object") jsonKeys = Object.keys(parsed).slice(0, 40);
+      } catch (_) {}
+     }
+
+     return json({
+      upstreamStatus: upstream.status,
+      upstreamOk: upstream.ok,
+      contentType,
+      finalHost: finalUrl.host,
+      finalPath: finalUrl.pathname,
+      responseKind: isJson ? "json" : contentType.includes("html") ? "html" : "other",
+      jsonKeys,
+      indicators: {
+       videoTag: /<video\\b/i.test(body),
+       mediaSource: /MediaSource|SourceBuffer/i.test(body),
+       hlsReference: /\\.m3u8(?:[?#\\s"'\\])/i.test(body),
+       dashReference: /\\.mpd(?:[?#\\s"'\\])/i.test(body),
+       mp4Reference: /\\.mp4(?:[?#\\s"'\\])/i.test(body),
+       encryptedMedia: /encrypted-media|MediaKeySession|widevine|drm/i.test(body)
+      },
+      note: "Diagnostic only: no API key, embed URL, media URL, or response body is returned."
+     }, 200, { "cache-control": "no-store" });
+    } catch (error) {
+     return json({ error: "NexStream diagnostic request failed.", detail: String(error && error.message || error) }, 502, { "cache-control": "no-store" });
+    }
+   }
+
    if (url.pathname === "/api/player") {
     if (!env.STREAM_API_KEY) {
      return json({ error: " is not configured yet." }, 503, { "cache-control": "no-store" });
