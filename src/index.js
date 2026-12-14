@@ -100,6 +100,55 @@ export default {
     }, 200, { "cache-control": "public, max-age=600" });
    }
 
+   if (url.pathname === "/api/anime-playback-match") {
+    if (!env.TMDB_READ_TOKEN) return json({ matched: false, error: "Metadata service is not configured." }, 503);
+    const id = url.searchParams.get("id");
+    if (!validId(id)) return json({ matched: false, error: "Invalid anime reference." }, 400);
+    const gql = "query ($id: Int) { Media(id: $id, type: ANIME) { title { romaji english native } } }";
+    const ani = await fetch("https://graphql.anilist.co", {
+     method: "POST", headers: { "content-type": "application/json", "accept": "application/json" },
+     body: JSON.stringify({ query: gql, variables: { id: Number(id) } })
+    });
+    if (!ani.ok) return json({ matched: false, error: "Anime title lookup failed." }, 502);
+    const aniItem = (await ani.json()).data?.Media;
+    if (!aniItem) return json({ matched: false }, 404);
+    const aliases = [...new Set([aniItem.title?.english, aniItem.title?.romaji, aniItem.title?.native].filter(Boolean))];
+    const norm = value => String(value || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const tokenScore = (a, b) => {
+     const aa = new Set(norm(a).split(" ").filter(Boolean)), bb = new Set(norm(b).split(" ").filter(Boolean));
+     if (!aa.size || !bb.size) return 0;
+     let common = 0; for (const token of aa) if (bb.has(token)) common++;
+     return (2 * common) / (aa.size + bb.size);
+    };
+    let best = null, bestScore = 0;
+    for (const alias of aliases) {
+     const searchUrl = new URL("https://api.themoviedb.org/3/search/tv");
+     searchUrl.searchParams.set("query", alias);
+     searchUrl.searchParams.set("include_adult", "false");
+     searchUrl.searchParams.set("language", "en-US");
+     const found = await fetch(searchUrl, { headers: { Authorization: "Bearer " + env.TMDB_READ_TOKEN, Accept: "application/json" } });
+     if (!found.ok) continue;
+     const candidates = (await found.json()).results || [];
+     for (const candidate of candidates) {
+      const score = Math.max(tokenScore(alias, candidate.name), tokenScore(alias, candidate.original_name));
+      const exact = norm(alias) && (norm(alias) === norm(candidate.name) || norm(alias) === norm(candidate.original_name));
+      const weighted = exact ? 1 : score;
+      if (weighted > bestScore) { bestScore = weighted; best = candidate; }
+     }
+    }
+    if (!best || bestScore < 0.82) return json({ matched: false, reason: "No confident TV catalogue match was found." }, 200, { "cache-control": "public, max-age=600" });
+    const showResponse = await fetch("https://api.themoviedb.org/3/tv/" + best.id + "?language=en-US", {
+     headers: { Authorization: "Bearer " + env.TMDB_READ_TOKEN, Accept: "application/json" }
+    });
+    if (!showResponse.ok) return json({ matched: false, reason: "Matched TV details are unavailable." }, 502);
+    const show = await showResponse.json();
+    return json({
+     matched: true, tmdbId: show.id, name: show.name || best.name,
+     seasons: (show.seasons || []).filter(season => season.season_number > 0),
+     matchScore: Number(bestScore.toFixed(2))
+    }, 200, { "cache-control": "public, max-age=600" });
+   }
+
    if (url.pathname === "/api/anime-search") {
     const query = (url.searchParams.get("query") || "").trim().slice(0, 100);
     if (query.length < 2) return json({ error: "Enter at least two characters." }, 400);
