@@ -47,7 +47,7 @@ export default {
 
     let path = "/embed/movie/" + id;
     if (type === "tv") {
-     if (!/^\\d{1,3}$/.test(season || "") || !/^\\d{1,3}$/.test(episode || "")) {
+     if (!/^\d{1,3}$/.test(season || "") || !/^\d{1,3}$/.test(episode || "")) {
       return json({ error: "A valid season and episode are required for TV diagnostics." }, 400, { "cache-control": "no-store" });
      }
      path = "/embed/tv/" + id + "/" + season + "/" + episode;
@@ -87,11 +87,11 @@ export default {
       responseKind: isJson ? "json" : contentType.includes("html") ? "html" : "other",
       jsonKeys,
       indicators: {
-       videoTag: /<video\\b/i.test(body),
+       videoTag: /<video\b/i.test(body),
        mediaSource: /MediaSource|SourceBuffer/i.test(body),
-       hlsReference: /\\.m3u8(?:[?#\\s"'\\])/i.test(body),
-       dashReference: /\\.mpd(?:[?#\\s"'\\])/i.test(body),
-       mp4Reference: /\\.mp4(?:[?#\\s"'\\])/i.test(body),
+       hlsReference: /\.m3u8/i.test(body),
+       dashReference: /\.mpd/i.test(body),
+       mp4Reference: /\.mp4/i.test(body),
        encryptedMedia: /encrypted-media|MediaKeySession|widevine|drm/i.test(body)
       },
       note: "Diagnostic only: no API key, embed URL, media URL, or response body is returned."
