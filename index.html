@@ -132,24 +132,33 @@ async function openDetail(id){
  if(requestId!==detailRequest)return;
  const name=full?.title||full?.name||t.title;
  const overview=full?.overview||t.desc;
- const poster=full?.poster_path?'https://image.tmdb.org/t/p/w500'+full.poster_path:t.img;
+ const poster=full?.poster_path?(t.sourceType==='anime'?full.poster_path:'https://image.tmdb.org/t/p/w500'+full.poster_path):t.img;
  const year=(full?.release_date||full?.first_air_date||'').slice(0,4)||t.year;
  const rating=Number(full?.vote_average??t.rating)||0;
- const seasons=(full?.seasons||[]).filter(s=>s.season_number>0);
- const canBrowse=t.sourceType==='tv'&&seasons.length>0;
+ let playbackMatch=null;
+ if(t.sourceType==='anime'){
+  try{
+   const matchResponse=await fetch('/api/anime-playback-match?id='+encodeURIComponent(t.sourceId),{cache:'no-store'});
+   if(matchResponse.ok)playbackMatch=await matchResponse.json();
+  }catch(error){}
+  if(playbackMatch?.matched){t.playbackType='tv';t.playbackSourceId=Number(playbackMatch.tmdbId);t.playbackSeasons=playbackMatch.seasons||[];}
+  else{delete t.playbackType;delete t.playbackSourceId;delete t.playbackSeasons;}
+ }
+ const seasons=(full?.seasons||t.playbackSeasons||[]).filter(s=>s.season_number>0);
+ const canBrowse=(t.sourceType==='tv'||(t.sourceType==='anime'&&t.playbackType==='tv'))&&seasons.length>0;
  const animeEpisodes=t.sourceType==='anime'?Number(full?.episodes||t.episodes||0):0;
  const animeRelations=(full?.relations?.edges||[]).filter(edge=>edge.relationType==='PREQUEL'||edge.relationType==='SEQUEL').map(edge=>edge.node).filter(node=>node?.type==='ANIME');
- const animeEpisodePanel=t.sourceType==='anime'&&animeEpisodes>0?`<div class="season-panel"><label>EPISODES · ${animeEpisodes}</label><div class="episode-list">${Array.from({length:Math.min(animeEpisodes,60)},(_,i)=>`<div class="episode-row" style="cursor:default"><span class="episode-number">E${String(i+1).padStart(2,'0')}</span><span class="episode-copy"><strong>Episode ${i+1}</strong><small>Episode information from the anime catalogue</small></span><span class="episode-play" style="opacity:.45">LOCKED</span></div>`).join('')}${animeEpisodes>60?'<div class="episode-loading">Showing the first 60 episodes.</div>':''}</div></div>`:'';
+ const animeEpisodePanel=t.sourceType==='anime'&&t.playbackType!=='tv'&&animeEpisodes>0?`<div class="season-panel"><label>EPISODES · ${animeEpisodes}</label><div class="episode-list">${Array.from({length:Math.min(animeEpisodes,60)},(_,i)=>`<div class="episode-row" style="cursor:default"><span class="episode-number">E${String(i+1).padStart(2,'0')}</span><span class="episode-copy"><strong>Episode ${i+1}</strong><small>Episode information from the anime catalogue</small></span><span class="episode-play" style="opacity:.45">LOCKED</span></div>`).join('')}${animeEpisodes>60?'<div class="episode-loading">Showing the first 60 episodes.</div>':''}</div></div>`:'';
  const animeRelatedPanel=t.sourceType==='anime'&&animeRelations.length?`<div class="season-panel"><label>RELATED SEASONS / STORIES</label><div class="episode-list">${animeRelations.map(node=>`<div class="episode-row" style="cursor:default"><span class="episode-number">↗</span><span class="episode-copy"><strong>${escapeText(node.title?.english||node.title?.romaji||'Related anime')}</strong><small>${escapeText(node.format||'ANIME')} · ${Number(node.episodes||0)||'—'} episodes</small></span><span class="episode-play" style="opacity:.45">${escapeText(node.status||'INFO')}</span></div>`).join('')}</div></div>`:'';
- detail.innerHTML=`<div class="detail"><img src="${escapeText(poster)}" alt="${titleLabel(t)} poster"><div><div class="eyebrow">${escapeText(t.type)} · ${escapeText(year)}</div><h2>${escapeText(name)}</h2><div class="meta"><span>★ ${rating.toFixed(1)}</span><span>${escapeText(t.genre)}</span></div><p>${escapeText(overview)}</p>${canBrowse?`<div class="season-panel"><label for="seasonSelect">SEASON</label><select id="seasonSelect" class="season-select">${seasons.map(s=>`<option value="${s.season_number}">${escapeText(s.name||'Season '+s.season_number)}</option>`).join('')}</select><div id="episodeList" class="episode-list">Choose a season to view episodes.</div></div>`:''}${animeRelatedPanel}${animeEpisodePanel}${t.sourceType==='anime'?'<p class="player-note">Anime details and episode listings are available. Anime video playback is not connected yet, so episodes cannot start streaming until an authorized anime playback source is added.</p>':'<p class="player-note">Playback stays inside NIXHUB. Video is available only when an authorized provider is configured for this title.</p>'}<div class="actions">${t.sourceType==='movie'?'<button class="primary" onclick="openPlayer('+t.id+')">▶ WATCH MOVIE</button>':''}<button class="secondary" onclick="toggleList(${t.id});openDetail(${t.id})">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ MY LIST'}</button></div></div></div>`;
+ detail.innerHTML=`<div class="detail"><img src="${escapeText(poster)}" alt="${titleLabel(t)} poster"><div><div class="eyebrow">${escapeText(t.type)} · ${escapeText(year)}</div><h2>${escapeText(name)}</h2><div class="meta"><span>★ ${rating.toFixed(1)}</span><span>${escapeText(t.genre)}</span></div><p>${escapeText(overview)}</p>${canBrowse?`<div class="season-panel"><label for="seasonSelect">SEASON</label><select id="seasonSelect" class="season-select">${seasons.map(s=>`<option value="${s.season_number}">${escapeText(s.name||'Season '+s.season_number)}</option>`).join('')}</select><div id="episodeList" class="episode-list">Choose a season to view episodes.</div></div>`:''}${animeRelatedPanel}${animeEpisodePanel}${t.sourceType==='anime'?(t.playbackType==='tv'?'<p class="player-note">A matching TV listing was found. Choose a season and episode to check playback availability.</p>':'<p class="player-note">No confident playback match was found for this anime yet. Catalogue details remain available.</p>'):'<p class="player-note">Playback stays inside NIXHUB. Video is available only when an authorized provider is configured for this title.</p>'}<div class="actions">${t.sourceType==='movie'?'<button class="primary" onclick="openPlayer('+t.id+')">▶ WATCH MOVIE</button>':''}<button class="secondary" onclick="toggleList(${t.id});openDetail(${t.id})">${watchlist.includes(t.id)?'REMOVE FROM MY LIST':'＋ MY LIST'}</button></div></div></div>`;
  if(canBrowse){const select=document.getElementById('seasonSelect');select.addEventListener('change',()=>loadSeason(t.id,Number(select.value)));loadSeason(t.id,Number(select.value));}
 }
 async function loadSeason(id,seasonNumber){
  const requestId=++seasonRequest;
- const t=titles.find(x=>x.id===id);const list=document.getElementById('episodeList');if(!t||!list||t.sourceType!=='tv')return;
+ const t=titles.find(x=>x.id===id);const list=document.getElementById('episodeList');if(!t||!list||!(t.sourceType==='tv'||(t.sourceType==='anime'&&t.playbackType==='tv')))return;
  list.innerHTML='<div class="episode-loading">Loading episodes…</div>';
  try{
-  const r=await fetch('/api/season?type=tv&id='+encodeURIComponent(t.sourceId)+'&season='+encodeURIComponent(seasonNumber));
+  const seasonSourceId=t.sourceType==='anime'?t.playbackSourceId:t.sourceId;const r=await fetch('/api/season?type=tv&id='+encodeURIComponent(seasonSourceId)+'&season='+encodeURIComponent(seasonNumber));
   if(!r.ok)throw new Error('Episode metadata unavailable');
   const data=await r.json();if(requestId!==seasonRequest||document.getElementById('episodeList')!==list)return;const episodes=data.episodes||[];
   list.innerHTML=episodes.length?episodes.map(ep=>`<button class="episode-row" onclick="openPlayer(${t.id},${seasonNumber},${Number(ep.episode_number)})"><span class="episode-number">E${String(ep.episode_number).padStart(2,'0')}</span><span class="episode-copy"><strong>${escapeText(ep.name||'Episode '+ep.episode_number)}</strong><small>${escapeText(ep.overview||'Episode description unavailable.')}</small></span><span class="episode-play">▶</span></button>`).join(''):'<div class="episode-loading">No episode information is available for this season.</div>';
@@ -160,8 +169,9 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
  detailRequest++;seasonRequest++;
  const t=titles.find(x=>x.id===id);if(!t)return;
  const detail=document.getElementById('detail');
- const isTv=t.sourceType==='tv';
+ const isTv=t.sourceType==='tv'||(t.sourceType==='anime'&&t.playbackType==='tv');
  const isMovie=t.sourceType==='movie';
+ const playbackId=t.sourceType==='anime'?t.playbackSourceId:t.sourceId;
  const episodeLabel=seasonNumber!==null&&episodeNumber!==null?' · S'+String(seasonNumber).padStart(2,'0')+' E'+String(episodeNumber).padStart(2,'0'):'';
  const title=titleLabel(t)+escapeText(episodeLabel);
  document.getElementById('modal').classList.add('open');
@@ -171,7 +181,7 @@ async function openPlayer(id,seasonNumber=null,episodeNumber=null){
  }
  detail.innerHTML=`<div class="player-page"><div class="eyebrow">NIXHUB PLAYER</div><h2>${title}</h2><div class="player-screen"><div class="player-status-icon">▶</div><strong>Connecting to streaming service…</strong><p>Loading the embedded player inside NIXHUB.</p><span class="provider-state">CONNECTING</span></div><div class="player-footer"><span>In-site playback</span><button class="secondary" onclick="openDetail(${t.id})">← BACK TO DETAILS</button></div></div>`;
  try{
-  const params=new URLSearchParams({type:isTv?'tv':'movie',id:String(t.sourceId)});
+  const params=new URLSearchParams({type:isTv?'tv':'movie',id:String(playbackId)});
   if(isTv){
    if(seasonNumber===null||episodeNumber===null)throw new Error('Select an episode before starting TV playback.');
    params.set('season',String(seasonNumber));
