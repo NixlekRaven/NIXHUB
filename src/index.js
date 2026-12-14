@@ -89,9 +89,13 @@ export default {
     const item = body.data?.Media;
     if (!item) return json({ error: "Anime title not found." }, 404);
     return json({
-     id: item.id, title: item.title || {}, description: (item.description || "").replace(/<[^>]*>/g, "").slice(0, 1200),
+     id: item.id, title: item.title?.english || item.title?.romaji || "Untitled",
+     overview: (item.description || "").replace(/<[^>]*>/g, "").slice(0, 1200),
+     release_date: item.seasonYear ? String(item.seasonYear) + "-01-01" : "",
+     vote_average: Number(item.averageScore || 0) / 10,
      seasonYear: item.seasonYear || null, averageScore: item.averageScore || 0, genres: item.genres || [],
-     coverImage: item.coverImage || {}, format: item.format || "", episodes: item.episodes || null,
+     poster_path: item.coverImage?.large || "", coverImage: item.coverImage || {},
+     format: item.format || "", episodes: item.episodes || null,
      status: item.status || "", relations: item.relations || { edges: [] }
     }, 200, { "cache-control": "public, max-age=600" });
    }
