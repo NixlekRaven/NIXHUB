@@ -52,11 +52,11 @@
 <div class="announcement" id="announcement"><span><strong>Ad notice:</strong> NIXHUB has no built-in ads; streaming sources may show them. NIXLEK apologizes — we'll keep improving as NIXHUB grows.</span><button type="button" aria-label="Dismiss announcement" onclick="document.getElementById('announcement').remove()">×</button></div>
 <header class="topbar"><div class="brand">NIX<span>HUB</span></div><nav class="nav" id="nav"><button class="active" data-filter="All">DISCOVER</button><button data-filter="Movies">MOVIES</button><button data-filter="TV Shows">TV SHOWS</button><button data-filter="Anime">ANIME</button><button data-filter="Watchlist">MY LIST</button></nav><div class="navright"><a class="portfolio-link" href="https://github.com/NixlekRaven/NIXLEK" target="_blank" rel="noopener noreferrer" aria-label="Visit NIXLEK portfolio"><span class="portfolio-mark">⌘</span><span class="portfolio-copy"><small>CREATOR</small><strong>PORTFOLIO ↗</strong></span></a><button class="iconbtn" aria-label="Search" onclick="document.getElementById('search').focus()">⌕</button><button class="iconbtn menu" aria-label="Open menu" onclick="document.getElementById('nav').classList.toggle('mobile-open')">☰</button></div></header>
 <section class="hero"><div class="hero-content"><div class="eyebrow">✦ YOUR NEXT OBSESSION STARTS HERE</div><h1>BEYOND<br>THE <em>SCREEN.</em></h1><p>Explore stories worth staying up for. Discover your next favourite movie, series or anime in one cinematic universe.</p><div class="meta"><span class="dev-credit"><span class="dev-label">Dev.</span><span class="dev-name" aria-label="NIXLEK and NILOY"></span></span><span>✦ Curated discovery</span></div><div class="actions"><button class="primary" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">EXPLORE TITLES　↗</button><button class="secondary" onclick="setFilter('Watchlist')">＋ MY LIST</button></div><div class="hero-dots"><i></i><i></i><i></i></div></div></section>
-<main id="catalog"><div class="toolbar"><div class="chips" id="chips"><button class="chip selected" data-filter="All">All titles</button><button class="chip" data-filter="Movies">Movies</button><button class="chip" data-filter="TV Shows">TV shows</button><button class="chip" data-filter="Anime">Anime</button><button class="chip" data-filter="Watchlist">♡ My list</button><button class="chip adult-chip" data-filter="Hentai">18+ Hentai</button></div><label class="search">⌕ <input id="search" type="search" placeholder="Search titles, genres..." autocomplete="off"></label></div><div class="sectionhead"><div><h2 id="sectionTitle">Trending now</h2><p>Hand-picked worlds worth exploring</p></div><button class="viewall" onclick="setFilter('All')">VIEW ALL　↗</button></div><div class="grid" id="grid"></div><section class="banner"><div><div class="eyebrow">A UNIVERSE OF STORIES</div><h2>Find your next favourite.</h2><p>Your watchlist stays yours — saved privately on this device.</p></div><button class="primary" onclick="setFilter('Watchlist')">OPEN MY LIST　→</button></section><div class="sectionhead"><div><h2>Made for your mood</h2><p>Pick a world and let the night unfold</p></div></div><div class="chips"><button class="chip" onclick="genreSearch('Action')">⚡ Action</button><button class="chip" onclick="genreSearch('Sci-Fi')">✧ Sci-Fi</button><button class="chip" onclick="genreSearch('Drama')">◈ Drama</button><button class="chip" onclick="genreSearch('Fantasy')">☾ Fantasy</button><button class="chip" onclick="genreSearch('Thriller')">⌁ Thriller</button></div></main>
+<main id="catalog"><div class="toolbar"><div class="chips" id="chips"><button class="chip selected" data-filter="All">All titles</button><button class="chip" data-filter="Movies">Movies</button><button class="chip" data-filter="TV Shows">TV shows</button><button class="chip" data-filter="Anime">Anime</button><button class="chip" data-filter="Watchlist">♡ My list</button></div><label class="search">⌕ <input id="search" type="search" placeholder="Search titles, genres..." autocomplete="off"></label></div><div class="sectionhead"><div><h2 id="sectionTitle">Trending now</h2><p>Hand-picked worlds worth exploring</p></div><button class="viewall" onclick="setFilter('All')">VIEW ALL　↗</button></div><div class="grid" id="grid"></div><section class="banner"><div><div class="eyebrow">A UNIVERSE OF STORIES</div><h2>Find your next favourite.</h2><p>Your watchlist stays yours — saved privately on this device.</p></div><button class="primary" onclick="setFilter('Watchlist')">OPEN MY LIST　→</button></section><div class="sectionhead"><div><h2>Made for your mood</h2><p>Pick a world and let the night unfold</p></div></div><div class="chips"><button class="chip" onclick="genreSearch('Action')">⚡ Action</button><button class="chip" onclick="genreSearch('Sci-Fi')">✧ Sci-Fi</button><button class="chip" onclick="genreSearch('Drama')">◈ Drama</button><button class="chip" onclick="genreSearch('Fantasy')">☾ Fantasy</button><button class="chip" onclick="genreSearch('Thriller')">⌁ Thriller</button></div></main>
 <footer class="footer"><div><strong>NIXHUB</strong><p>Beyond the screen. Discover responsibly.</p></div><div>Independent discovery interface · Demo catalogue<br>© 2026 NIXHUB</div></footer>
 <nav class="mobile-nav"><button class="active" onclick="setFilter('All')"><span>⌂</span>Discover</button><button onclick="setFilter('Movies')"><span>▣</span>Movies</button><button onclick="setFilter('TV Shows')"><span>▤</span>Series</button><button onclick="setFilter('Anime')"><span>✧</span>Anime</button><button onclick="setFilter('Watchlist')"><span>♡</span>My list</button></nav>
 <div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="dialog"><button class="close" onclick="closeModal()">✕</button><div id="detail"></div></div></div><div class="mini-player" id="miniPlayer" aria-label="Mini video player"><div class="mini-player-head"><span id="miniPlayerTitle">NOW PLAYING</span><span class="mini-player-controls"><button type="button" aria-label="Restore player" title="Restore" onclick="restoreMiniPlayer()">↗</button><button type="button" aria-label="Close playback" title="Close playback" onclick="closeMiniPlayer()">×</button></span></div><div class="mini-player-body" id="miniPlayerBody"></div></div><div class="toast" id="toast"></div>
-<div class="agegate" id="agegate"><div class="agebox"><div class="eyebrow">RESTRICTED AREA · 18+</div><h2>Adult content ahead</h2><p>This section is intended only for adults aged 18 or older. By continuing, you confirm that you are at least 18 and that viewing this content is lawful where you live.</p><div class="actions"><button class="secondary" onclick="leaveAdult()">GO BACK</button><button class="primary" onclick="confirmAdult()">I'M 18 OR OLDER</button></div></div></div>
+
 <script>
 const titles=[
 { id:1,title:'Dune: Part Two',type:'Movies',year:2024,rating:'8.5',genre:'Sci-Fi · Adventure',desc:'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.',img:'https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohFlWqW7W0T6J5o0Q.jpg'},
@@ -108,7 +108,7 @@ async function loadTrending(filter=current){
   grid.innerHTML='<div class="empty">Trending titles are temporarily unavailable. Please try again later or use search.</div>';
  }
 }
-function setFilter(f){if(f==='Hentai'){document.getElementById('agegate').classList.add('show');return}current=f;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));if(['All','Movies','TV Shows'].includes(f)&&!query.trim())loadTrending(f);else render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
+function setFilter(f){current=f;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('selected',b.dataset.filter===f));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));document.getElementById('search').placeholder=f==='Anime'?'Search anime titles...':'Search titles, genres...';if(f==='Anime'){if(query.trim())searchOnline(query);else loadAnimeCatalog()}else if(['All','Movies','TV Shows'].includes(f)&&!query.trim())loadTrending(f);else render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;render()});
 function genreSearch(g){document.getElementById('search').value=g;query=g;render();document.getElementById('catalog').scrollIntoView({behavior:'smooth'})}
@@ -234,45 +234,82 @@ document.addEventListener('fullscreenchange',()=>{
  if(button){const active=Boolean(document.fullscreenElement);button.textContent=active?'⤢':'⛶';button.title=active?'Exit fullscreen':'Fullscreen';}
 });
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
-function confirmAdult(){document.getElementById('agegate').classList.remove('show');toast('Adult catalogue is not connected yet.')}
-function leaveAdult(){document.getElementById('agegate').classList.remove('show')}
 const bundledTitles=[...titles];
 let onlineSearchTimer;
 let onlineSearchRequest=0;
-document.getElementById('search').addEventListener('input',e=>{
- const term=e.target.value.trim();
+async function loadAnimeCatalog(){
+ const requestId=++onlineSearchRequest;
+ grid.innerHTML='<div class="empty">Loading anime catalogue…</div>';
+ try{
+  const response=await fetch('/api/anime-trending',{cache:'no-store'});
+  if(!response.ok)throw new Error('Anime catalogue unavailable');
+  const payload=await response.json();
+  if(requestId!==onlineSearchRequest||current!=='Anime'||query.trim())return;
+  const anime=(payload.results||[]).map(mapAnimeTitle);
+  if(!anime.length)throw new Error('No anime titles returned');
+  titles.splice(0,titles.length,...anime);
+  render();
+ }catch(error){
+  if(requestId!==onlineSearchRequest||current!=='Anime')return;
+  titles.splice(0,titles.length,...bundledTitles.filter(t=>t.type==='Anime'));
+  render();
+  if(!titles.length)grid.innerHTML='<div class="empty">Anime catalogue is temporarily unavailable. Try searching for an anime title.</div>';
+ }
+}
+function mapAnimeTitle(x){
+ return {id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime',
+  title:x.title?.english||x.title?.romaji||x.title||'Untitled',type:'Anime',
+  year:Number(x.seasonYear||String(x.release_date||'').slice(0,4))||'',
+  rating:Number(x.averageScore?x.averageScore/10:x.vote_average||0).toFixed(1),
+  genre:(x.genres||[]).slice(0,3).join(' · ')||'Anime',
+  desc:x.description||x.overview||'No synopsis available.',
+  img:x.coverImage?.large||x.poster_path||''};
+}
+async function searchOnline(term){
  const requestId=++onlineSearchRequest;
  clearTimeout(onlineSearchTimer);
- if(term.length===0){loadTrending(current);return;}
- if(term.length<2)return;
+ if(term.trim().length<2){
+  if(current==='Anime')loadAnimeCatalog();
+  else if(!term.trim())loadTrending(current);
+  return;
+ }
  onlineSearchTimer=setTimeout(async()=>{
   try{
+   if(current==='Anime'){
+    const response=await fetch('/api/anime-search?query='+encodeURIComponent(term));
+    if(!response.ok)throw new Error('Anime search unavailable');
+    const payload=await response.json();
+    if(requestId!==onlineSearchRequest||current!=='Anime'||document.getElementById('search').value.trim()!==term)return;
+    titles.splice(0,titles.length,...(payload.results||[]).map(mapAnimeTitle));
+    render();
+    return;
+   }
    const response=await fetch('/api/search?query='+encodeURIComponent(term));
-   if(!response.ok)return;
+   if(!response.ok)throw new Error('Search unavailable');
    const payload=await response.json();
-   if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
    let animeResults=[];
-   try {
+   try{
     const animeResponse=await fetch('/api/anime-search?query='+encodeURIComponent(term));
     if(animeResponse.ok){const animePayload=await animeResponse.json();animeResults=animePayload.results||[];}
-   } catch(error) {}
+   }catch(error){}
+   if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
    const genreNames={28:'Action',12:'Adventure',16:'Animation',35:'Comedy',80:'Crime',99:'Documentary',18:'Drama',14:'Fantasy',27:'Horror',9648:'Mystery',10749:'Romance',878:'Sci-Fi',53:'Thriller'};
    const online=(payload.results||[]).filter(x=>['movie','tv'].includes(x.media_type)&&x.poster_path).map(x=>({
     id:2000000000+Number(x.id),sourceId:Number(x.id),sourceType:x.media_type,
-    title:x.title||x.name||'Untitled',
-    type:x.media_type==='movie'?'Movies':x.media_type==='anime'?'Anime':'TV Shows',
+    title:x.title||x.name||'Untitled',type:x.media_type==='movie'?'Movies':'TV Shows',
     year:Number((x.release_date||x.first_air_date||'').slice(0,4))||'',
     rating:Number(x.vote_average||0).toFixed(1),
-    genre:(x.genres||((x.genre_ids||[]).map(g=>genreNames[g]||''))).slice(0,3).map(g=>typeof g==='string'?g:g).filter(Boolean).join(' · ')||'Discover',
-    desc:x.overview||'No synopsis available.',
-    img:x.media_type==='anime'?x.poster_path:'https://image.tmdb.org/t/p/w500'+x.poster_path
+    genre:(x.genre_ids||[]).slice(0,3).map(g=>genreNames[g]||'').filter(Boolean).join(' · ')||'Discover',
+    desc:x.overview||'No synopsis available.',img:'https://image.tmdb.org/t/p/w500'+x.poster_path
    }));
-   if(requestId!==onlineSearchRequest||document.getElementById('search').value.trim()!==term)return;
-   const anime=animeResults.map(x=>({...x,id:3000000000+Number(x.id),sourceId:Number(x.id),sourceType:'anime',media_type:'anime'}));
+   const anime=animeResults.map(mapAnimeTitle);
    titles.splice(0,titles.length,...online,...anime);
    render();
-  }catch(error){/* Keep the local catalogue available if the metadata service is offline. */}
- },450);
-});
+  }catch(error){
+   if(requestId===onlineSearchRequest)grid.innerHTML='<div class="empty">Search is temporarily unavailable. Please try again.</div>';
+  }
+ },350);
+}
+document.getElementById('search').addEventListener('input',e=>{query=e.target.value.trim();searchOnline(query)});
 loadTrending('All');
 </script></body></html>
